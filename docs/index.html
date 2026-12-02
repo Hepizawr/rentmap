@@ -56,11 +56,12 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mut);fon
     <h1>Your Facebook rental groups,<br>on a map. <span style="color:var(--acc)">Privately.</span></h1>
     <p class="lead">Add the groups you follow, press <b>“last 24 hours”</b>, and rentmap collects the listings, reads the price and address, and pins them on a map. It all runs on <b>your own computer</b> — no accounts, no cloud, no tracking.</p>
     <div class="cta">
-      <a class="btn p" href="https://github.com/boychukmk/rentmap/archive/refs/heads/main.zip">⬇ Download (ZIP)</a>
+      <a class="btn p" id="dl" href="download/rentmap-mac.zip" data-dl>⬇ Download for macOS</a>
       <a class="btn" href="https://github.com/boychukmk/rentmap">View the source on GitHub</a>
     </div>
+    <p class="sub" id="dl-other">Other systems: <a href="download/rentmap-mac.zip">macOS</a> · <a href="download/rentmap-windows.bat">Windows</a> · <a href="download/rentmap-linux.zip">Linux</a></p>
     <div class="os" style="justify-content:center"><span>macOS</span><span>Windows</span><span>Linux</span><span>needs Python 3.9+</span></div>
-    <p class="sub">The download is plain source code — there are no compiled binaries to trust.</p>
+    <p class="sub">The download is a tiny script that fetches the open-source code from GitHub — there are no compiled binaries to trust. Open it to read it.</p>
     <div class="shot"><img src="assets/map.jpg" alt="rentmap showing rental listings as price pins on a map" width="1360" height="820"></div>
     <p class="cap">Screenshot with made-up demo data. Pin colour = price band; dashed outline = approximate location.</p>
   </header>
@@ -69,7 +70,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mut);fon
     <h2>How it works</h2>
     <p class="sec-lead">Four steps, about five minutes the first time. Nothing to configure beyond your groups.</p>
     <div class="steps">
-      <div class="step"><h3>Start the app</h3><p>Double-click <code>start.bat</code> (Windows) or run <code>./start.sh</code> (macOS/Linux). It sets itself up and opens in your browser.</p></div>
+      <div class="step"><h3>Download &amp; double-click</h3><p>Get the file for your system and open it (macOS: unzip first, then right-click → Open the first time). It downloads and sets everything up, then opens in your browser.</p></div>
       <div class="step"><h3>Add your groups</h3><p>Paste the links of the Facebook groups you already belong to, and your city.</p></div>
       <div class="step"><h3>Log in once</h3><p>A real browser window opens. <b>You</b> type your login there — the app never sees your password.</p></div>
       <div class="step"><h3>Press a button</h3><p>24 hours, 3, 5 or 7 days, or any number of hours. Listings appear on the map as they are found.</p></div>
@@ -179,11 +180,15 @@ Get-NetTCPConnection | Where State -eq Established</pre>
     <h2>Try it</h2>
     <p class="sec-lead" style="margin:0 auto 24px">Free, open source, and yours to inspect.</p>
     <div class="cta">
-      <a class="btn p" href="https://github.com/boychukmk/rentmap/archive/refs/heads/main.zip">⬇ Download (ZIP)</a>
+      <a class="btn p" data-dl href="download/rentmap-mac.zip">⬇ Download for macOS</a>
       <a class="btn" href="https://github.com/boychukmk/rentmap">Source &amp; README</a>
     </div>
   </section>
 </div>
 <footer><div class="wrap">rentmap · MIT licence · not affiliated with or endorsed by Meta/Facebook · this page loads nothing from third parties</div></footer>
+<script>
+(function(){var u=navigator.userAgent,o=/Windows/.test(u)?["Windows","download/rentmap-windows.bat"]:/Mac/.test(u)&&!/iPhone|iPad/.test(u)?["macOS","download/rentmap-mac.zip"]:/Linux|X11/.test(u)&&!/Android/.test(u)?["Linux","download/rentmap-linux.zip"]:null;
+if(o)document.querySelectorAll("[data-dl]").forEach(function(a){a.href=o[1];a.textContent="⬇ Download for "+o[0]});})();
+</script>
 </body>
 </html>

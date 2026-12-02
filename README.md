@@ -20,18 +20,19 @@ Add the Facebook groups you follow, press **“last 24 hours”**, and rentmap c
 You need **Python 3.9 or newer**. Check by opening a terminal (macOS: *Terminal*; Windows: *Command Prompt*) and typing `python3 --version` (Windows: `py --version`). If it says “not found” or a version below 3.9, download Python from <https://www.python.org/downloads/> and install it.
 On **Windows**, tick **“Add python.exe to PATH”** in the installer.
 
-### Step 1 — Download
+### Step 1 — Download the launcher
 
-Click **Code → Download ZIP** on the GitHub page, unzip it, and open the unzipped folder. *(Or: `git clone <repo-url>`.)*
+Go to the **[landing page](https://boychukmk.github.io/rentmap/)** and click **Download** (it picks your system). You get one small file:
 
-### Step 2 — Start
+| Your system | File | Then |
+|---|---|---|
+| **macOS** | `rentmap-mac.zip` | Unzip it, **right-click `rentmap-mac.command` → Open** (first time only, macOS asks to confirm) |
+| **Windows** | `rentmap-windows.bat` | Double-click. If SmartScreen warns: *More info → Run anyway* |
+| **Linux** | `rentmap-linux.zip` | Unzip, then run `./rentmap-unix.sh` in a terminal |
 
-| Your system | Do this |
-|---|---|
-| **Windows** | Double-click **`start.bat`** |
-| **macOS / Linux** | Open a terminal in the folder and run **`./start.sh`** |
+The launcher downloads the app into `~/rentmap` (Windows: `%USERPROFILE%\rentmap`), installs what it needs (about a minute, first time only), and opens **http://127.0.0.1:8000** in your browser. It will point you to the Python download page if Python 3.9+ is missing. The launchers are short, readable scripts — open one in a text editor to see exactly what it does.
 
-The first start takes about a minute (it installs what it needs into the folder). Then your browser opens at **http://127.0.0.1:8000** and shows an empty map. 🎉
+*Prefer to do it by hand?* Click **Code → Download ZIP**, unzip, and run `start.bat` (Windows) or `./start.sh` in a terminal (macOS/Linux) — don't open `start.sh` by double-click, your editor may grab it.
 
 Next time, just run the same file again; it starts in seconds. Keep the terminal window open while you use the app, and close it (or press `Ctrl+C`) to stop.
 
