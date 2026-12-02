@@ -21,7 +21,7 @@ async function api(method, url, body) {
 function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, ms); }
 
 // ── map ─────────────────────────────────────────────────────────────────────
-const map = L.map('map', { zoomControl: false }).setView([48.148, 17.11], 12);
+const map = L.map('map', { zoomControl: false }).setView([30, 10], 2);
 const mobile = () => matchMedia('(max-width:800px)').matches;
 const padL = () => mobile() ? [20, 20] : [430, 30];
 const OSM = '© OpenStreetMap contributors', ESRI = 'Tiles © Esri';
@@ -159,8 +159,8 @@ function applySettingsToUi() {
     sl.value = Math.round(L_.high * 1.2); sl.dataset.cur = L_.code;
     const lg = document.querySelector('.legend'); if (lg) lg.innerHTML = buildLegend().innerHTML;
   }
-  $('title').textContent = 'Rentals — ' + (settings.city || '');
-  document.title = 'Rentals — ' + (settings.city || '');
+  $('title').textContent = settings.city ? 'Rentals — ' + settings.city : 'Choose a city';
+  document.title = settings.city ? 'Rentals — ' + settings.city : 'rentmap';
   const usingCdp = !!settings.cdp_url, on = settings.fb_logged_in || usingCdp;
   $('fbDot').className = 'dot ' + (on ? 'on' : 'off');
   $('fbText').textContent = usingCdp ? 'Facebook: your Chrome (CDP)' : settings.fb_logged_in ? 'Facebook: logged in' : 'Facebook: not logged in';
@@ -203,6 +203,53 @@ $('gAdd').onclick = addGroup;
 $('gUrl').addEventListener('keydown', e => { if (e.key === 'Enter') addGroup(); });
 $('saveSettings').onclick = saveSettings;
 
+// ── city picker (also the first-run welcome) ───────────────────────────────
+let cityTimer = null, citySeq = 0;
+function openCity() {
+  const first = !settings.city;
+  $('cityTitle').textContent = first ? 'Welcome! Where are you looking?' : 'Change city';
+  $('cityMsg').textContent = ''; $('cityRes').innerHTML = ''; $('cityQ').value = '';
+  $('cityModal').hidden = false; setTimeout(() => $('cityQ').focus(), 50);
+}
+async function pickPlace(p) {
+  try { settings = await api('POST', '/api/geo/select', p); }
+  catch (e) { $('cityMsg').textContent = e.message; return; }
+  $('cityModal').hidden = true; applySettingsToUi(); render(false);
+  if (settings.city_center) map.flyTo(settings.city_center, 12, { duration: .8 });
+  toast('Showing ' + settings.city + ' — click the title to change');
+}
+const placeLabel = p => [p.state, p.country].filter(Boolean).join(', ');
+async function searchCity() {
+  const q = $('cityQ').value.trim(), my = ++citySeq, ul = $('cityRes');
+  if (q.length < 2) { ul.innerHTML = ''; $('cityMsg').textContent = ''; return; }
+  $('cityMsg').textContent = 'Searching…';
+  try {
+    const res = await api('GET', '/api/geo/search?q=' + encodeURIComponent(q));
+    if (my !== citySeq) return;
+    ul.innerHTML = ''; $('cityMsg').textContent = res.length ? '' : 'No city found — try another spelling.';
+    res.forEach((p, i) => { const li = document.createElement('li'); if (!i) li.className = 'hl';
+      li.innerHTML = `<span>${esc(p.city)}</span><small>${esc(placeLabel(p))}</small>`; li.onclick = () => pickPlace(p); ul.appendChild(li); });
+  } catch (e) { if (my === citySeq) $('cityMsg').textContent = e.message; }
+}
+$('cityQ').addEventListener('input', () => { clearTimeout(cityTimer); cityTimer = setTimeout(searchCity, 450); });
+$('cityQ').addEventListener('keydown', e => { if (e.key === 'Enter') { const f = $('cityRes').querySelector('li'); if (f) f.click(); else { clearTimeout(cityTimer); searchCity(); } } });
+$('useLoc').onclick = () => {
+  const msg = $('cityMsg'); msg.textContent = 'Asking your browser for your location…';
+  if (!navigator.geolocation) { msg.textContent = 'Your browser can’t share its location — search for your city instead.'; return; }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    msg.textContent = 'Finding your city…';
+    try {
+      const p = await api('POST', '/api/geo/reverse', { lat: pos.coords.latitude, lng: pos.coords.longitude });
+      if (p.city) pickPlace(p); else msg.textContent = 'Couldn’t tell which city you are in — search for it instead.';
+    } catch (e) { msg.textContent = e.message; }
+  }, () => { msg.textContent = 'Location is blocked or unavailable — search for your city instead.'; }, { timeout: 12000, maximumAge: 600000 });
+};
+$('title').onclick = openCity;
+$('title').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openCity(); });
+$('closeCity').onclick = () => $('cityModal').hidden = true;
+$('cityModal').addEventListener('mousedown', e => { if (e.target === $('cityModal')) $('cityModal').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('cityModal').hidden = true; $('modal').hidden = true; } });
+
 // ── Facebook / jobs ────────────────────────────────────────────────────────
 async function startLogin() {
   try { await api('POST', '/api/fb/login'); $('modal').hidden = true; poll(true); toast('Opening the Facebook window…'); }
@@ -215,6 +262,7 @@ $('logoutBtn').onclick = async () => {
 };
 
 async function startScrape(hours) {
+  if (!settings.city) return openCity();
   if (!settings.fb_logged_in && !settings.cdp_url) return toast('Log in to Facebook first (the "Log in" button).');
   try { await api('POST', '/api/scrape', { hours }); poll(true); } catch (e) { toast(e.message); }
 }
@@ -246,4 +294,4 @@ async function poll(reset) {
   if (j.kind === 'scrape' && j.status === 'done') toast(`Done: ${j.stats.added ?? 0} new, ${j.stats.updated ?? 0} updated`);
 }
 
-(async () => { await loadSettings(); await loadListings(true); poll(true); })();
+(async () => { await loadSettings(); await loadListings(true); poll(true); if (!settings.city) openCity(); })();

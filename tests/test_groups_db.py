@@ -60,7 +60,7 @@ def test_migrates_legacy_db(home):
 
 
 def test_settings_roundtrip():
-    assert db.get_settings()["city"] == "Bratislava"
+    assert db.get_settings()["city"] == ""            # no hard-wired city: it is chosen on first run
     db.save_settings({"city": "Košice", "unknown_key": 1})
     s = db.get_settings()
     assert s["city"] == "Košice" and "unknown_key" not in s

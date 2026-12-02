@@ -20,8 +20,8 @@ def profile_dir() -> Path:
 
 DEFAULT_SETTINGS = {
     # City / geocoding
-    "city": "Bratislava",
-    "country_code": "sk",
+    "city": "",                        # chosen on first run (welcome dialog)
+    "country_code": "",
     # Languages used to recognise posts: "auto" (from the country + English), "all", or e.g. "de,fr,en"
     "languages": "auto",
     # Parser: "rules" (no network, no keys) or "llm" (optional)

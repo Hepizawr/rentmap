@@ -36,6 +36,7 @@ def fake_facebook(monkeypatch):
 
 
 def test_full_scrape_job(fake_facebook, home):
+    db.save_settings({"city": "Bratislava", "country_code": "sk"})
     g = groups.add_group("https://www.facebook.com/groups/555111")
     job = Job("scrape")
     pipeline.run_scrape(job, hours=48)

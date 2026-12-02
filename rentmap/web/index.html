@@ -14,7 +14,7 @@
 <aside>
   <header>
     <div class="titlebar">
-      <h1 id="title">Rental map</h1>
+      <h1 id="title" title="Change city" tabindex="0" role="button">Rental map</h1>
       <button id="openSettings" class="ghost" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     </div>
 
@@ -68,8 +68,8 @@
     <section>
       <h3>City</h3>
       <div class="grid2">
-        <label>City <input id="s_city" placeholder="Bratislava"></label>
-        <label>Country code (ISO) <input id="s_country_code" placeholder="sk" maxlength="2"></label>
+        <label>City <input id="s_city" placeholder="e.g. Vienna"></label>
+        <label>Country code (ISO) <input id="s_country_code" placeholder="e.g. at" maxlength="2"></label>
       </div>
       <label>Post languages <input id="s_languages" placeholder="auto"></label>
       <p class="hint" id="detectedHint"></p>
@@ -112,6 +112,18 @@
     </section>
 
     <div class="btnrow end"><a href="/api/export.json" class="btnlink">⬇ Export JSON</a><button id="saveSettings" class="primary">Save</button></div>
+  </div>
+</div>
+<div id="cityModal" class="modal" hidden>
+  <div class="card welcome">
+    <div class="titlebar"><h2 id="cityTitle">Where are you looking?</h2><button id="closeCity" class="icon" aria-label="Close">✕</button></div>
+    <p class="hint" id="cityLead">Pick the city you want to find a place in. rentmap will show its rental listings on the map.</p>
+    <button id="useLoc" class="primary wide"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Use my location</button>
+    <div class="or"><span>or</span></div>
+    <input id="cityQ" type="search" placeholder="Search for a city…" autocomplete="off" aria-label="City">
+    <ul id="cityRes" class="cres"></ul>
+    <p class="hint" id="cityMsg" aria-live="polite"></p>
+    <p class="hint small">To find the city, only what you type — or your location rounded to about 1 km — is sent to OpenStreetMap. Nothing else leaves your computer.</p>
   </div>
 </div>
 <div id="toast" class="toast" hidden></div>

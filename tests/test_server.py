@@ -55,3 +55,23 @@ def test_scrape_validation_and_idle_job(c):
     assert c.get("/api/job").json()["status"] in ("idle", "done", "error", "stopped")
     assert c.post("/api/scrape", json={"hours": 0}).status_code == 400
     assert c.post("/api/scrape", json={"hours": 99999}).status_code == 400
+
+
+def test_first_run_has_no_city_and_scrape_is_refused(c):
+    assert c.get("/api/settings").json()["city"] == ""
+    assert c.post("/api/scrape", json={"hours": 24}).status_code == 400
+
+
+def test_city_picker(c, monkeypatch):
+    from rentmap import geocode
+    place = {"city": "Vienna", "country": "Austria", "country_code": "at", "state": "", "lat": 48.2, "lng": 16.37, "bbox": [48.1, 48.3, 16.2, 16.6]}
+    monkeypatch.setattr(geocode, "search_places", lambda q: [place])
+    monkeypatch.setattr(geocode, "reverse_place", lambda lat, lng: place)
+    assert c.get("/api/geo/search?q=v").json() == []                       # too short: no request is made
+    assert c.get("/api/geo/search?q=vienna").json()[0]["city"] == "Vienna"
+    assert c.post("/api/geo/reverse", json={"lat": 48.2, "lng": 16.4}).json()["country_code"] == "at"
+    assert c.post("/api/geo/reverse", json={"lat": 999, "lng": 0}).status_code == 400
+    s = c.post("/api/geo/select", json=place | {"country_code": "AT"}).json()
+    assert (s["city"], s["country_code"], s["city_center"]) == ("Vienna", "at", [48.2, 16.37])
+    assert s["detected"]["currency"] == "EUR"
+    assert c.post("/api/geo/select", json={"city": "", "lat": 1, "lng": 1}).status_code == 400

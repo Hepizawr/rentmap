@@ -49,6 +49,7 @@ def raw(pid, text):
 
 
 def test_process_posts_end_to_end():
+    db.save_settings({"city": "Bratislava", "country_code": "sk"})
     s = db.get_settings()
     posts = [
         raw("1", "Na prenájom 2-izb byt, Staré Mesto, Tallerova 5. 850 € vrátane energií. Ihneď."),

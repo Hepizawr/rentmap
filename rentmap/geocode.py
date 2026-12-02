@@ -2,6 +2,7 @@
 Only the address text and the city are sent to Nominatim."""
 import json
 import re
+import threading
 import time
 
 import httpx
@@ -81,3 +82,54 @@ class Geocoder:
                 approx = approx_by_construction or not has_no
                 return float(res["lat"]), float(res["lon"]), approx
         return None
+
+
+# ── city picker (used by the welcome dialog) ────────────────────────────────────
+_NOMINATIM_BASE = "https://nominatim.openstreetmap.org"
+_pick_lock = threading.Lock()
+_pick_last = 0.0
+
+
+def _place(item: dict) -> dict:
+    a = item.get("address") or {}
+    name = a.get("city") or a.get("town") or a.get("village") or a.get("municipality") or item.get("name") or ""
+    bb = [float(x) for x in item.get("boundingbox") or []]
+    return {"city": name, "country": a.get("country", ""), "country_code": (a.get("country_code") or "").lower(),
+            "state": a.get("state", ""), "lat": float(item["lat"]), "lng": float(item["lon"]), "bbox": bb or None}
+
+
+def _pick_get(path: str, params: dict, client: httpx.Client = None):
+    """One polite request at a time (Nominatim policy: at most 1 per second)."""
+    global _pick_last
+    with _pick_lock:
+        wait = 1.1 - (time.monotonic() - _pick_last)
+        if wait > 0:
+            time.sleep(wait)
+        c = client or httpx.Client(timeout=15, headers={"User-Agent": USER_AGENT})
+        try:
+            r = c.get(_NOMINATIM_BASE + path, params=params)
+        finally:
+            _pick_last = time.monotonic()
+    r.raise_for_status()
+    return r.json()
+
+
+def search_places(q: str, client: httpx.Client = None) -> list:
+    """Cities/towns matching what the user typed. Only the typed text leaves the computer."""
+    data = _pick_get("/search", {"q": q, "format": "jsonv2", "limit": 6, "addressdetails": 1,
+                                 "featureType": "settlement", "accept-language": "en"}, client)
+    out, seen = [], set()
+    for it in data:
+        p = _place(it)
+        key = (p["city"], p["country_code"], p["state"])
+        if p["city"] and key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out
+
+
+def reverse_place(lat: float, lng: float, client: httpx.Client = None):
+    """The city around a point. Coordinates are rounded to ~1 km before they are sent."""
+    data = _pick_get("/reverse", {"lat": round(lat, 2), "lon": round(lng, 2), "format": "jsonv2", "zoom": 10,
+                                  "addressdetails": 1, "accept-language": "en"}, client)
+    return _place(data) if data and "lat" in data else None

@@ -7,7 +7,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, config, db, groups as groups_mod, pipeline
+from . import __version__, config, db, geocode, groups as groups_mod, pipeline
 from .jobs import Busy, manager
 
 WEB = Path(__file__).parent / "web"
@@ -116,6 +116,45 @@ def create_app(port: int = 8000) -> FastAPI:
             patch.update(city_center=None, city_bbox=None)       # recompute the city bounds
         return config.public_settings(db.save_settings(patch))
 
+    # ── city picker ───────────────────────────────────────────────────
+    @app.get("/api/geo/search")
+    def geo_search(q: str = ""):
+        q = q.strip()
+        if len(q) < 2 or len(q) > 100:
+            return []
+        try:
+            return geocode.search_places(q)
+        except Exception:
+            raise HTTPException(502, "The map search service is not reachable right now")
+
+    @app.post("/api/geo/reverse")
+    def geo_reverse(body: dict = Body(...)):
+        try:
+            lat, lng = float(body["lat"]), float(body["lng"])
+        except (KeyError, TypeError, ValueError):
+            raise HTTPException(400, "lat and lng are required")
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            raise HTTPException(400, "bad coordinates")
+        try:
+            return geocode.reverse_place(lat, lng) or {}
+        except Exception:
+            raise HTTPException(502, "The map search service is not reachable right now")
+
+    @app.post("/api/geo/select")
+    def geo_select(body: dict = Body(...)):
+        try:
+            city = str(body["city"]).strip()[:100]
+            cc = str(body.get("country_code") or "").strip().lower()[:2]
+            lat, lng = float(body["lat"]), float(body["lng"])
+            bbox = body.get("bbox")
+            bbox = [float(x) for x in bbox] if bbox and len(bbox) == 4 else None
+        except (KeyError, TypeError, ValueError):
+            raise HTTPException(400, "city, lat and lng are required")
+        if not city or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            raise HTTPException(400, "bad place")
+        return config.public_settings(db.save_settings(
+            {"city": city, "country_code": cc, "city_center": [lat, lng], "city_bbox": bbox}))
+
     # ── Facebook / scraping ──────────────────────────────────────────────
     @app.post("/api/fb/login")
     def fb_login():
@@ -136,6 +175,8 @@ def create_app(port: int = 8000) -> FastAPI:
 
     @app.post("/api/scrape")
     def scrape(body: dict = Body(...)):
+        if not db.get_settings().get("city"):
+            raise HTTPException(400, "Choose your city first")
         hours = float(body.get("hours") or float(body.get("days") or 0) * 24)
         if not 0 < hours <= 24 * 60:
             raise HTTPException(400, "period must be between 1 hour and 60 days")

@@ -15,33 +15,32 @@ Add the Facebook groups you follow, press **“last 24 hours”**, and rentmap c
 
 ## Quick start (5 minutes)
 
-### Step 0 — Install Python (once)
+### Step 1 — Paste one line
 
-You need **Python 3.9 or newer**. Check by opening a terminal (macOS: *Terminal*; Windows: *Command Prompt*) and typing `python3 --version` (Windows: `py --version`). If it says “not found” or a version below 3.9, download Python from <https://www.python.org/downloads/> and install it.
-On **Windows**, tick **“Add python.exe to PATH”** in the installer.
+Open the **[landing page](https://boychukmk.github.io/rentmap/#install)** and click **Copy**, or copy it from here:
 
-### Step 1 — Download the launcher
-
-Go to the **[landing page](https://boychukmk.github.io/rentmap/)** and click **Download** (it picks your system). You get one small file:
-
-| Your system | File | Then |
+| Your system | Open | Paste and press Enter |
 |---|---|---|
-| **macOS** | `rentmap-mac.zip` | Unzip it, **right-click `rentmap-mac.command` → Open** (first time only, macOS asks to confirm) |
-| **Windows** | `rentmap-windows.bat` | Double-click. If SmartScreen warns: *More info → Run anyway* |
-| **Linux** | `rentmap-linux.zip` | Unzip, then run `./rentmap-unix.sh` in a terminal |
+| **macOS** | Terminal (`⌘ Space` → “Terminal”) | `curl -fsSL https://boychukmk.github.io/rentmap/install.sh \| bash` |
+| **Windows** | PowerShell (`Win R` → `powershell`) | `irm https://boychukmk.github.io/rentmap/install.ps1 \| iex` |
+| **Linux** | a terminal | `curl -fsSL https://boychukmk.github.io/rentmap/install.sh \| bash` |
 
-The launcher downloads the app into `~/rentmap` (Windows: `%USERPROFILE%\rentmap`), installs what it needs (about a minute, first time only), and opens **http://127.0.0.1:8000** in your browser. It will point you to the Python download page if Python 3.9+ is missing. The launchers are short, readable scripts — open one in a text editor to see exactly what it does.
+You do **not** need to install Python: the installer sets up [uv](https://docs.astral.sh/uv/), which brings its own. It installs rentmap from this repository, puts a **rentmap** icon on your Desktop, and opens **http://127.0.0.1:8000** in your browser (about a minute the first time). The scripts are short and readable: [`install.sh`](docs/install.sh), [`install.ps1`](docs/install.ps1).
 
-*Prefer to do it by hand?* Click **Code → Download ZIP**, unzip, and run `start.bat` (Windows) or `./start.sh` in a terminal (macOS/Linux) — don't open `start.sh` by double-click, your editor may grab it.
+Next time, double-click the Desktop icon. To update, run the line again. Keep the terminal window open while you use the app; close it (or press `Ctrl+C`) to stop.
 
-Next time, just run the same file again; it starts in seconds. Keep the terminal window open while you use the app, and close it (or press `Ctrl+C`) to stop.
+*Manual way:* clone the repo, `pip install .`, then run `rentmap` (Python 3.9+).
+
 
 ---
 
 ## Using it
 
+### 0. Choose your city
+On first start a welcome window asks where you are looking. Press **Use my location** (your browser asks permission) or type a city and pick it from the list. Change it any time by clicking the title at the top of the sidebar. Only the text you type, or your location rounded to ~1 km, is sent to OpenStreetMap to find the city.
+
 ### 1. Add your Facebook groups
-Click **⚙ Settings**. Under **Facebook groups**, paste the link of each group you are a member of (like `https://www.facebook.com/groups/123456789`) and click **Add**. Then set your **City** and **country code** (for example `Bratislava` / `sk`, or `Vienna` / `at`) and click **Save**.
+Click **⚙ Settings**. Under **Facebook groups**, paste the link of each group you are a member of (like `https://www.facebook.com/groups/123456789`) and click **Add**. 
 
 ![Settings](docs/assets/settings.jpg)
 
@@ -127,7 +126,7 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 | Symptom | What to do |
 |---|---|
 | “Python 3.9 or newer is required” | Install Python from python.org (Windows: tick *Add to PATH*), then start again. |
-| Page doesn’t open | Open **http://127.0.0.1:8000** manually. If the port is busy: `./start.sh --port 9000`. |
+| Page doesn’t open | Open **http://127.0.0.1:8000** manually. If the port is busy: `rentmap serve --port 9000`. |
 | **“Log in” window never appears** | Wait for the one-time browser download (~150 MB). Or run `rentmap install-browser` first. |
 | “Facebook: not logged in” after logging in | Finish any 2FA / “is this you?” prompts in the window and wait until it closes by itself. |
 | “Facebook asks for verification (checkpoint)” | Open Facebook in your normal browser, complete the check, wait a few hours, retry with a shorter period. |
