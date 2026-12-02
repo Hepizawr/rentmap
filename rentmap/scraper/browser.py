@@ -95,7 +95,7 @@ def open_context(settings: dict, headless=None, log=print):
         try:
             ctx = p.chromium.launch_persistent_context(
                 str(config.profile_dir()), headless=headless, channel=channel,
-                chromium_sandbox=True,       # Playwright disables the sandbox by default, which makes Chrome show a warning bar
+                chromium_sandbox=True,
                 viewport={"width": 1280, "height": 900}, locale=settings.get("ui_locale") or "en-US",
                 args=["--disable-notifications", "--deny-permission-prompts"])
         except PlaywrightError as e:
@@ -128,7 +128,7 @@ def login(settings: dict, log=print, should_stop=lambda: False) -> bool:
             try:
                 if is_logged_in(ctx):
                     ok = True
-                    page.wait_for_timeout(2500)       # let the cookies flush to disk
+                    page.wait_for_timeout(2500)
                     break
                 if page.is_closed():
                     break

@@ -109,7 +109,7 @@ def main(argv=None) -> int:
         from . import pipeline
         pipeline.reparse_missing_prices()
     except Exception:
-        pass                                      # never block the start
+        pass
     uvicorn.run(create_app(port), host="127.0.0.1", port=port, log_level="warning")
     return 0
 

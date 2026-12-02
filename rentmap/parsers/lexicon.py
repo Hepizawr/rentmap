@@ -25,8 +25,6 @@ COUNTRIES = {
     "VN": ("vi", "VND"), "ZA": ("en", "ZAR"),
 }
 
-# ── currencies: tokens that follow/precede an amount, and an approximate "price level" ──────
-# A token may carry its own multiplier: "token:1000" (e.g. 万円 = 10 000 yen).
 CURRENCIES = {
     "EUR": (1, "€|eur|euro|euros|eura|euró|евро|євро|ευρώ"),
     "USD": (1.1, "$|usd|us$|dollar|dollars|dolar|dolares|dólares|долл|долларов|доларів|дол|دولار"),
@@ -234,7 +232,6 @@ class Lexicon:
             for label, ws in (LANGS[l].get("feat") or {}).items():
                 feats.setdefault(label, []).extend(_split(ws))
         self.features = [(label, re.compile("|".join(_alt(ws, any(LANGS[l].get("nb") for l in self.langs))))) for label, ws in feats.items()]
-        # words that are never street names
         stop, stems = set(), set()
         for key in ("price", "rent", "util", "deposit", "fee", "parking", "rooms", "studio", "avail", "imm", "addr_label", "total"):
             for w in words(key):
@@ -250,7 +247,7 @@ class Lexicon:
         self._build_money()
 
     def _build_money(self):
-        self.tok2cur = {}                              # folded token -> [(code, multiplier)]
+        self.tok2cur = {}
         order = list(self.currencies) + [c for c in ("EUR", "USD", "GBP") if c not in self.currencies]
         for code in order:
             for raw in _split(CURRENCIES[code][1]):

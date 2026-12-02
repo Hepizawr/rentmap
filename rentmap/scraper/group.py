@@ -10,7 +10,6 @@ from urllib.parse import urlparse
 
 from .extract import RawPost, expand_see_more, extract_posts
 
-# Captions of the buttons that close pop-ups ("Close", "Not now", decline optional cookies…), lower-case
 DISMISS = [
     "close", "zavrieť", "zavřít", "закрити", "закрыть", "schließen", "fermer", "cerrar", "fechar", "chiudi", "sluiten",
     "zamknij", "bezár", "închide", "kapat", "stäng", "luk", "lukk", "sulje", "zatvori", "zapri", "κλείσιμο", "إغلاق", "关闭", "閉じる", "닫기",

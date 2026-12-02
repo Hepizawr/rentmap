@@ -30,7 +30,7 @@ DEFAULT_SETTINGS = {
     "llm_api_key": "",
     "headless": False,
     "browser_channel": "",
-    "cdp_url": "",                     # e.g. http://127.0.0.1:9222 — attach to an already running Chrome
+    "cdp_url": "",
     "ui_locale": "en-US",
     "max_posts_per_group": 150,
     "scroll_pause_min": 1.5,
