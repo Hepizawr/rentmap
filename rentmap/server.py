@@ -38,7 +38,7 @@ def create_app(port: int = 8000) -> FastAPI:
     @app.post("/api/listings/{post_id}")
     def patch_listing(post_id: str, body: dict = Body(...)):
         try:
-            ok = db.patch_listing(post_id, body.get("status"), body.get("comment"))
+            ok = db.patch_listing(post_id, body.get("status"), body.get("comment"), body.get("viewing_at"))
         except ValueError as e:
             raise HTTPException(400, str(e))
         if not ok:

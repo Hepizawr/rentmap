@@ -1,6 +1,8 @@
 // status key → [label, colour]. Keep in sync with STATUSES in rentmap/db.py
-const STATUS = { new:['New','var(--unk)'], favorite:['★ Favorite','#ffcc00'], contacted:['Contacted','var(--accent)'], viewing:['Viewing booked','var(--mid)'],
-                 viewed:['Viewed','#af52de'], rejected:['Rejected','var(--bad)'], taken:['Already rented','#8e8e93'] };
+// A listing with status "New" keeps its price colour on the map; every other status has its own colour.
+const STATUS = { new:['New','var(--unk)'], favorite:['★ Favorite','#af52de'], contacted:['Contacted','#007aff'], viewing:['Viewing booked','#00b8d4'],
+                 viewed:['Viewed','#5856d6'], contract:['Contract','#ff2d92'], rejected:['Rejected','#1c1c1e'], taken:['Already rented','#8e8e93'] };
+const statusColor = r => (r.status && r.status !== 'new' && STATUS[r.status]) ? STATUS[r.status][1] : color(r);
 const OUT = ['rejected', 'taken'];                         // listings that are out of the running
 const $ = id => document.getElementById(id);
 let rows = [], markers = {}, selected = null, settings = {}, pollTimer = null, jobNext = 0, lastJobId = null;
@@ -65,7 +67,8 @@ const buildLegend = () => { const d = L.DomUtil.create('div', 'legend glass');
   const l = lim(), c = l.code;
   d.innerHTML = `<i style="background:var(--cheap)"></i>up to ${money(l.low, c)}<br><i style="background:var(--mid)"></i>${num(l.low)}–${money(l.high, c)}<br>` +
     `<i style="background:var(--high)"></i>over ${money(l.high, c)}<br>` + '<i style="background:var(--unk)"></i>price unknown<br>' +
-    '<span class="dash">dashed</span> — approximate location'; return d; };
+    '<span class="dash">dashed</span> — approximate location' +
+    '<div class="lgsep"></div>' + Object.entries(STATUS).filter(([k]) => k !== 'new').map(([k, [l, c]]) => `<i style="background:${c}"></i>${l.replace('★ ', '')}`).join('<br>'); return d; };
 legend.onAdd = buildLegend; legend.addTo(map);
 
 function visible(r) {
@@ -93,13 +96,15 @@ $('lbPrev').onclick = () => lbStep(-1); $('lbNext').onclick = () => lbStep(1); $
 $('lb').addEventListener('mousedown', e => { if (e.target === $('lb')) $('lb').hidden = true; });
 document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.key === 'ArrowLeft') lbStep(-1); if (e.key === 'ArrowRight') lbStep(1); if (e.key === 'Escape') $('lb').hidden = true; });
 
+const fmtShort = iso => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(undefined, { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); };
 const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(undefined, { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); };
 
 // ── details panel (opens on the right when you click a listing or a pin) ───────────
 function panelHtml(r) {
   const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address + ', ' + (settings.city || ''));
   const facts = [['Type', r.type], ['Available', r.available_from || 'not specified'], ['Posted', fmtDate(r.posted_at)], ['Found', fmtDate(r.first_seen)],
-                 ['Location', r.lat == null ? 'not found on the map' : r.approx ? 'approximate' : 'exact address']].filter(f => f[1]);
+                 ['Location', r.lat == null ? 'not found on the map' : r.approx ? 'approximate' : 'exact address'],
+                 ...(r.status !== 'new' && r.status_at ? [['Status set', fmtDate(r.status_at)]] : [])].filter(f => f[1]);
   return `<button class="icon pclose" id="pClose" aria-label="Close">✕</button>
     ${galleryHtml(r)}
     <h2 class="ptitle">${esc(r.address)}</h2>
@@ -110,6 +115,8 @@ function panelHtml(r) {
       <a class="btnlink" href="${esc(gmaps)}" target="_blank" rel="noopener">Google Maps ↗</a></div>
     <h3 class="psec">Status</h3>
     <div class="chips" id="pStatus"></div>
+    <h3 class="psec">Viewing</h3>
+    <div class="vrow"><input type="datetime-local" id="pViewing" aria-label="Date and time of the viewing"><button id="pViewClear" class="ghost">Clear</button></div>
     <h3 class="psec">My notes</h3>
     <textarea id="pComment" placeholder="Phone number, questions, impressions…"></textarea>`;
 }
@@ -126,6 +133,13 @@ function openPanel(id) {
   paintStatus(r);
   $('pClose').onclick = closePanel;
   p.querySelectorAll('.gal img').forEach(im => im.onclick = () => openViewer(r, +im.dataset.i));
+  const vi = $('pViewing'); vi.value = r.viewing_at || '';
+  vi.onchange = () => {                              // booking a date moves an undecided listing to "Viewing booked"
+    const patch = { viewing_at: vi.value };
+    if (vi.value && ['new', 'favorite', 'contacted'].includes(r.status)) patch.status = 'viewing';
+    save(id, patch);
+  };
+  $('pViewClear').onclick = () => { vi.value = ''; save(id, { viewing_at: '' }); };
   const ta = $('pComment'); ta.value = r.comment || '';
   let t = null;                                     // saved while you type; the panel is never redrawn, so nothing is lost
   const flush = () => { clearTimeout(t); if (ta.value !== (r.comment || '')) save(id, { comment: ta.value }); };
@@ -140,9 +154,10 @@ function closePanel() {
 
 async function save(id, patch) {
   const r = rows.find(x => x.post_id === id); if (!r) return;
-  const prev = Object.fromEntries(Object.keys(patch).map(k => [k, r[k]]));
+  const prev = Object.fromEntries([...Object.keys(patch), 'status_at'].map(k => [k, r[k]]));
   Object.assign(r, patch);                           // show the change at once, undo it if the server refuses
-  if ('status' in patch) { render(false); if (selected === id) paintStatus(r); }
+  if ('status' in patch) r.status_at = new Date().toISOString().slice(0, 19);
+  if ('status' in patch || 'viewing_at' in patch) { render(false); if (selected === id) { paintStatus(r); const v = $('pViewing'); if (v) v.value = r.viewing_at || ''; } }
   try { await api('POST', '/api/listings/' + encodeURIComponent(id), patch); }
   catch (e) { Object.assign(r, prev); render(false); if (selected === id) paintStatus(r); toast('Could not save: ' + e.message); }
 }
@@ -164,18 +179,18 @@ function render(fit) {
   const list = $('list'); list.innerHTML = '';
   for (const r of vis) {
     if (r.lat != null) {
-      const icon = L.divIcon({ className: 'pin', html: `<span class="${r.approx ? 'approx' : ''}${r.post_id === selected ? ' sel' : ''}${OUT.includes(r.status) ? ' out' : ''}" style="background:${color(r)}">${r.status === 'favorite' ? '★ ' : ''}${priceLabel(r)}</span>` });
+      const icon = L.divIcon({ className: 'pin', html: `<span class="${r.approx ? 'approx' : ''}${r.post_id === selected ? ' sel' : ''}${OUT.includes(r.status) ? ' out' : ''}" style="background:${statusColor(r)}">${r.status === 'favorite' ? '★ ' : ''}${priceLabel(r)}</span>` });
       markers[r.post_id] = L.marker([r.lat, r.lng], { icon }).addTo(map).on('click', () => select(r.post_id, false));
     }
     const d = document.createElement('div');
     d.className = 'item' + (OUT.includes(r.status) ? ' rejected' : '') + (r.post_id === selected ? ' active' : '');
-    d.dataset.id = r.post_id;
+    d.dataset.id = r.post_id; d.style.setProperty('--sc', r.status !== 'new' ? statusColor(r) : 'transparent');
     const badges = (isNew(r) && r.status === 'new' ? '<span class="badge new1">new</span>' : '') +
       (r.status !== 'new' ? `<span class="badge" style="background:color-mix(in srgb, ${STATUS[r.status]?.[1] || 'var(--unk)'} 24%, transparent)">${esc(STATUS[r.status]?.[0] || r.status)}</span>` : '') +
       (r.lat == null ? '<span class="badge noloc" title="The location could not be determined">no pin</span>' : '');
     d.innerHTML = (r.photos && r.photos.length ? `<img class="th" src="${photoUrl(r, r.photos[0])}" loading="lazy" alt="">` : '') +
       `<div class="body"><div class="top"><span>${esc(r.address)}${badges}</span><span class="price" style="color:${color(r)}">${priceLabel(r)}</span></div>
-      <div class="meta">${esc(r.type || '')} · available: ${esc(r.available_from || '?')}${r.photos && r.photos.length > 1 ? ' · ' + r.photos.length + ' photos' : ''}</div></div>`;
+      <div class="meta">${esc(r.type || '')} · available: ${esc(r.available_from || '?')}${r.viewing_at ? ' · <b class="vw">viewing ' + esc(fmtShort(r.viewing_at)) + '</b>' : ''}${r.photos && r.photos.length > 1 ? ' · ' + r.photos.length + ' photos' : ''}</div></div>`;
     d.onclick = () => select(r.post_id, r.lat != null);
     list.appendChild(d);
   }

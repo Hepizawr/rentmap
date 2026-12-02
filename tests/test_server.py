@@ -80,9 +80,21 @@ def test_city_picker(c, monkeypatch):
 def test_all_statuses_can_be_set_and_junk_is_refused(c):
     from rentmap import db
     db.upsert_listings([{"post_id": "5", "group_id": "g", "url": "u", "address": "A", "total": 500, "currency": "EUR"}])
-    for st in ("favorite", "contacted", "viewing", "viewed", "rejected", "taken", "new"):
+    for st in ("favorite", "contacted", "viewing", "viewed", "contract", "rejected", "taken", "new"):
         assert c.post("/api/listings/5", json={"status": st}).status_code == 200
         assert [r for r in c.get("/api/listings").json() if r["post_id"] == "5"][0]["status"] == st
     assert c.post("/api/listings/5", json={"status": "bogus"}).status_code == 400
     assert c.post("/api/listings/5", json={"comment": "call 5pm"}).status_code == 200
     assert c.post("/api/listings/nope", json={"status": "viewed"}).status_code == 404
+
+
+def test_viewing_date_is_validated_stored_and_cleared(c):
+    from rentmap import db
+    db.upsert_listings([{"post_id": "6", "group_id": "g", "url": "u", "address": "A", "total": 500, "currency": "EUR"}])
+    row = lambda: [r for r in c.get("/api/listings").json() if r["post_id"] == "6"][0]
+    assert row()["viewing_at"] is None and row()["status_at"] is None
+    assert c.post("/api/listings/6", json={"viewing_at": "2026-12-10T14:30"}).status_code == 200
+    assert row()["viewing_at"] == "2026-12-10T14:30" and row()["status"] == "new"
+    assert c.post("/api/listings/6", json={"viewing_at": "tomorrow"}).status_code == 400
+    assert c.post("/api/listings/6", json={"status": "viewing"}).status_code == 200 and row()["status_at"]
+    assert c.post("/api/listings/6", json={"viewing_at": ""}).status_code == 200 and row()["viewing_at"] is None

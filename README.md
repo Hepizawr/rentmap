@@ -57,8 +57,8 @@ Press **24 h**, **3 days**, **5 days** or **7 days** — or type a number of hou
 ### 4. Work with the results
 - **Photos:** while scraping, the photos of each listing are copied to `~/.rentmap/photos/` (Facebook’s links expire). They appear as a thumbnail in the list and a strip in the pin’s popup; click one to view it full-screen. If Facebook hides part of an album behind a “+N” tile, the popup shows a link to the rest on Facebook.
 - **Map styles:** the layers button (top right of the map) switches between Light, Dark, Standard, Satellite and Terrain. Light/Dark follow your system theme until you choose one; the choice is remembered.
-- **Pins** are coloured by price (green → cheap, red → expensive). A **dashed outline** means “approximate location”.
-- Click a listing (or its pin) to open its details on the right: photos, price, dates and links. Set a **status** (new, ★ favourite, contacted, viewing booked, viewed, rejected, already rented) and write your own **notes**. Re-running a scan **never** erases these.
+- **Pins** are coloured by price (green → cheap, red → expensive) until you set a status; then the colour is the status: purple favourite, blue contacted, teal viewing booked, indigo viewed, pink contract, black rejected, grey already rented (see the legend). A **dashed outline** means “approximate location”.
+- Click a listing (or its pin) to open its details on the right: photos, price, dates and links. Set a **status** (new, ★ favourite, contacted, viewing booked, viewed, contract, rejected, already rented) and book a **viewing date and time** and write your own **notes**. Re-running a scan **never** erases these.
 - Use the sliders and search box to filter. **Settings → Export JSON** saves everything.
 
 ---

@@ -1,5 +1,6 @@
 """SQLite: schema, migrations, simple repositories."""
 import json
+import re
 import sqlite3
 from datetime import datetime
 
@@ -52,9 +53,12 @@ EXTRA_LISTING_COLUMNS = {
     "source": "TEXT DEFAULT 'import'",
     "photos": "TEXT",                  # JSON list of file names in ~/.rentmap/photos/<post_id>/
     "photos_more": "INTEGER DEFAULT 0", # photos that Facebook hid behind a "+N" tile
+    "viewing_at": "TEXT",              # when the viewing is booked, local time "YYYY-MM-DDTHH:MM"
+    "status_at": "TEXT",               # when the status was last changed
 }
 
-STATUSES = {"new", "favorite", "contacted", "viewing", "viewed", "rejected", "taken"}
+STATUSES = {"new", "favorite", "contacted", "viewing", "viewed", "contract", "rejected", "taken"}
+VIEWING_AT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
 _initialised: set = set()
 
 
@@ -156,7 +160,7 @@ def list_listings() -> list:
     with connect() as c:
         rows = [dict(r) for r in c.execute(
             "SELECT post_id,group_id,url,address,type,total,currency,price_text,available_from,note,lat,lng,"
-            "approx,status,comment,first_seen,updated_at,posted_at,source,photos,photos_more FROM listings ORDER BY first_seen DESC")]
+            "approx,status,status_at,viewing_at,comment,first_seen,updated_at,posted_at,source,photos,photos_more FROM listings ORDER BY first_seen DESC")]
     for r in rows:
         try:
             r["photos"] = json.loads(r["photos"]) if r["photos"] else []
@@ -166,12 +170,18 @@ def list_listings() -> list:
     return rows
 
 
-def patch_listing(post_id: str, status=None, comment=None) -> bool:
+def patch_listing(post_id: str, status=None, comment=None, viewing_at=None) -> bool:
+    """viewing_at: "YYYY-MM-DDTHH:MM" to book a viewing, "" to clear it, None to leave it alone."""
     sets, vals = [], []
     if status is not None:
         if status not in STATUSES:
             raise ValueError("bad status")
         sets.append("status=?"); vals.append(status)
+        sets.append("status_at=?"); vals.append(now())
+    if viewing_at is not None:
+        if viewing_at and not VIEWING_AT.match(str(viewing_at)):
+            raise ValueError("bad viewing date")
+        sets.append("viewing_at=?"); vals.append(viewing_at or None)
     if comment is not None:
         sets.append("comment=?"); vals.append(str(comment)[:2000])
     if not sets:
