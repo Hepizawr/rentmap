@@ -99,6 +99,7 @@ def open_context(settings: dict, headless=None, log=print):
         try:
             ctx = p.chromium.launch_persistent_context(
                 str(config.profile_dir()), headless=headless, channel=channel,
+                chromium_sandbox=True,       # Playwright disables the sandbox by default, which makes Chrome show a warning bar
                 viewport={"width": 1280, "height": 900}, locale=settings.get("ui_locale") or "en-US",
                 # no "allow notifications?" bubbles — the app never needs any browser permission
                 args=["--disable-notifications", "--deny-permission-prompts"])
