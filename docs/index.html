@@ -208,7 +208,7 @@ Get-NetTCPConnection | Where State -eq Established</pre>
 <footer><div class="wrap">rentmap · MIT licence · not affiliated with or endorsed by Meta/Facebook · this page loads nothing from third parties</div></footer>
 <script>
 (function(){
-var B="https://boychukmk.github.io/rentmap/";
+var B="https://github.com/boychukmk/rentmap/releases/latest/download/";
 var OS={
  mac:{cmd:"curl -fsSL "+B+"install.sh | bash",steps:["Press <kbd>⌘</kbd> + <kbd>Space</kbd>, type <b>Terminal</b>, press Enter.","Paste the line (<kbd>⌘</kbd> + <kbd>V</kbd>) and press Enter.","Wait a minute — your browser opens with rentmap."]},
  win:{cmd:"irm "+B+"install.ps1 | iex",steps:["Press <kbd>Win</kbd> + <kbd>R</kbd>, type <b>powershell</b>, press Enter.","Paste the line (right-click or <kbd>Ctrl</kbd> + <kbd>V</kbd>) and press Enter.","Wait a minute — your browser opens with rentmap."]},
@@ -221,7 +221,16 @@ function show(k){cur=k;document.getElementById("cmd").textContent=OS[k].cmd;
 document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function(){show(b.dataset.os)}});
 document.getElementById("copy").onclick=function(){var b=this,t=OS[cur].cmd;
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var r=document.createRange();r.selectNodeContents(document.getElementById("cmd"));var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("copy")}).then(function(){b.textContent="Copied ✓";b.className="done";setTimeout(function(){b.textContent="Copy";b.className=""},2000)});};
-show(cur);})();
+show(cur);
+// Visit counting (optional, cookieless). Put your GoatCounter site name in GC to switch it on, e.g. var GC="rentmap".
+var GC="";
+function ev(name){try{window.goatcounter&&window.goatcounter.count({path:name,title:name,event:true})}catch(e){}}
+if(GC){var sc=document.createElement("script");sc.async=true;sc.src="https://gc.zgo.at/count.js";sc.dataset.goatcounter="https://"+GC+".goatcounter.com/count";document.head.appendChild(sc);
+ var f=document.querySelector("footer .wrap");if(f)f.innerHTML=f.innerHTML.replace("this page loads nothing from third parties","this page counts visits with GoatCounter: no cookies, no personal data");}
+document.getElementById("copy").addEventListener("click",function(){ev("copy-"+cur)});
+document.querySelectorAll(".tabs button").forEach(function(b){b.addEventListener("click",function(){ev("tab-"+b.dataset.os)})});
+document.querySelectorAll('a[href*="github.com/boychukmk/rentmap"]').forEach(function(a){a.addEventListener("click",function(){ev("click-github")})});
+})();
 </script>
 </body>
 </html>

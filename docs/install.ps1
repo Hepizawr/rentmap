@@ -1,4 +1,4 @@
-# rentmap installer for Windows.  Usage (PowerShell):  irm https://boychukmk.github.io/rentmap/install.ps1 | iex
+# rentmap installer for Windows.  Usage (PowerShell):  irm https://github.com/boychukmk/rentmap/releases/latest/download/install.ps1 | iex
 # Installs "uv" (a small tool that brings its own Python) if missing, installs rentmap from GitHub with it,
 # puts a shortcut on your Desktop and starts the app. Nothing else on your system is touched.
 $ErrorActionPreference = 'Stop'

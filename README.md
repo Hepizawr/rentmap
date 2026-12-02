@@ -21,9 +21,9 @@ Open the **[landing page](https://boychukmk.github.io/rentmap/#install)** and cl
 
 | Your system | Open | Paste and press Enter |
 |---|---|---|
-| **macOS** | Terminal (`⌘ Space` → “Terminal”) | `curl -fsSL https://boychukmk.github.io/rentmap/install.sh \| bash` |
-| **Windows** | PowerShell (`Win R` → `powershell`) | `irm https://boychukmk.github.io/rentmap/install.ps1 \| iex` |
-| **Linux** | a terminal | `curl -fsSL https://boychukmk.github.io/rentmap/install.sh \| bash` |
+| **macOS** | Terminal (`⌘ Space` → “Terminal”) | `curl -fsSL https://github.com/boychukmk/rentmap/releases/latest/download/install.sh \| bash` |
+| **Windows** | PowerShell (`Win R` → `powershell`) | `irm https://github.com/boychukmk/rentmap/releases/latest/download/install.ps1 \| iex` |
+| **Linux** | a terminal | `curl -fsSL https://github.com/boychukmk/rentmap/releases/latest/download/install.sh \| bash` |
 
 You do **not** need to install Python: the installer sets up [uv](https://docs.astral.sh/uv/), which brings its own. It installs rentmap from this repository, puts a **rentmap** icon on your Desktop, and opens **http://127.0.0.1:8000** in your browser (about a minute the first time). The scripts are short and readable: [`install.sh`](docs/install.sh), [`install.ps1`](docs/install.ps1).
 
@@ -119,6 +119,14 @@ You shouldn’t have to trust a stranger’s claim, so the project makes it easy
 Found a security problem? See [SECURITY.md](SECURITY.md).
 
 **What it does *not* do:** post, comment, like or message anyone; bypass logins; read private groups you are not a member of; collect other people’s profiles; send data to any server of ours (there isn’t one).
+
+---
+
+## Statistics (for the maintainer)
+
+- **Installs:** the installers are release files, so GitHub counts every download: `gh api repos/boychukmk/rentmap/releases --jq '.[].assets[] | "\(.name): \(.download_count)"'`. Publish or refresh them with `scripts/release.sh vX.Y.Z`.
+- **Repository views, clones, referrers (last 14 days):** GitHub → *Insights → Traffic*.
+- **Landing-page visits and “Copy” clicks:** optional [GoatCounter](https://www.goatcounter.com) (no cookies, no personal data). Set `GC` in `docs/index.html` to your site name to switch it on. The app itself never reports anything.
 
 ---
 

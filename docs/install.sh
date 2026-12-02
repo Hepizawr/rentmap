@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rentmap installer for macOS / Linux.  Usage:  curl -fsSL https://boychukmk.github.io/rentmap/install.sh | bash
+# rentmap installer for macOS / Linux.  Usage:  curl -fsSL https://github.com/boychukmk/rentmap/releases/latest/download/install.sh | bash
 # What it does: installs "uv" (a small tool that brings its own Python) if missing, installs rentmap from
 # GitHub with it, puts a launcher on your Desktop, and starts the app. Nothing else on your system is touched.
 set -e
