@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Rental map</title>
 <link rel="stylesheet" href="/static/vendor/leaflet.min.css">
 <script src="/static/vendor/leaflet.min.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+<div id="map"></div>
 <aside>
   <header>
     <div class="titlebar">
       <h1 id="title">Rental map</h1>
-      <button id="openSettings" class="ghost" title="Settings">⚙ Settings</button>
+      <button id="openSettings" class="ghost" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     </div>
 
     <div class="scrape">
@@ -50,16 +52,15 @@
   </header>
   <div id="list"></div>
 </aside>
-<div id="map"></div>
 
 <div id="modal" class="modal" hidden>
   <div class="card">
-    <div class="titlebar"><h2>Settings</h2><button id="closeSettings" class="ghost">✕</button></div>
+    <div class="titlebar"><h2>Settings</h2><button id="closeSettings" class="icon" aria-label="Close">✕</button></div>
 
     <section>
       <h3>Facebook groups</h3>
       <p class="hint">Paste a group link (for example <code>https://www.facebook.com/groups/123456789</code>). You must be a member of the group.</p>
-      <div class="addrow"><input id="gUrl" placeholder="Group link"><input id="gName" placeholder="Name (optional)"><button id="gAdd">Add</button></div>
+      <div class="addrow"><input id="gUrl" placeholder="Group link"><input id="gName" placeholder="Name (optional)"><button id="gAdd" class="primary">Add</button></div>
       <div id="gErr" class="err"></div>
       <ul id="groupList" class="glist"></ul>
     </section>
@@ -78,7 +79,7 @@
     <section>
       <h3>Facebook login</h3>
       <p class="hint">You log in inside a browser window on this computer. The app <b>never sees or stores your password</b>; the session stays in a local profile. No data is sent anywhere.</p>
-      <div class="btnrow"><button id="loginBtn2">Log in to Facebook</button><button id="logoutBtn" class="danger">Log out &amp; delete session</button></div>
+      <div class="btnrow"><button id="loginBtn2" class="primary">Log in to Facebook</button><button id="logoutBtn" class="danger">Log out &amp; delete session</button></div>
       <details><summary>Advanced: browser</summary>
         <label class="row"><input id="s_headless" type="checkbox"> Run in the background (no visible window; Facebook asks for verification more often)</label>
         <label>Browser <select id="s_browser_channel"><option value="">Chromium (downloaded automatically)</option><option value="chrome">Installed Google Chrome</option><option value="msedge">Microsoft Edge</option></select></label>

@@ -17,12 +17,15 @@ PKG = ROOT / "rentmap"
 ALLOWED_HOSTS = {
     "nominatim.openstreetmap.org": "geocoding: address text + city (cached)",
     "tile.openstreetmap.org": "map tiles (what any web map does)",
+    "server.arcgisonline.com": "optional map styles: Light / Dark / Satellite tiles",
+    "tile.opentopomap.org": "optional map style: Terrain tiles",
     "www.facebook.com": "the site you scrape, in YOUR browser session",
     "api.anthropic.com": "ONLY if you enable the optional LLM parser with Anthropic",
     "api.openai.com": "ONLY if you enable the optional LLM parser with OpenAI",
     "www.google.com": "a plain link in the popup (opens only when you click it)",
     "127.0.0.1": "the local server", "localhost": "the local server",
     "leafletjs.com": "comment only",
+    "www.w3.org": "SVG namespace string inside an inline icon; never fetched",
 }
 BANNED = [r"\beval\(", r"\bexec\(", r"os\.system", r"shell\s*=\s*True", r"\bpickle\b", r"__import__", r"\bbase64\b",
           r"(?<![\w.])compile\(", r"marshal", r"ctypes", r"socket\.socket", r"\bftplib\b", r"\bsmtplib\b", r"\btelnetlib\b"]

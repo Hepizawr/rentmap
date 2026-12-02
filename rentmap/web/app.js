@@ -21,14 +21,48 @@ async function api(method, url, body) {
 function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, ms); }
 
 // ── map ─────────────────────────────────────────────────────────────────────
-const map = L.map('map').setView([48.148, 17.11], 12);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+const map = L.map('map', { zoomControl: false }).setView([48.148, 17.11], 12);
+const mobile = () => matchMedia('(max-width:800px)').matches;
+const padL = () => mobile() ? [20, 20] : [430, 30];
+const OSM = '© OpenStreetMap contributors', ESRI = 'Tiles © Esri';
+const esri = (svc, opt = {}) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, ...opt });
+const BASEMAPS = {
+  light:     { name: 'Light',     sw: '#eceae6', layers: () => [esri('Canvas/World_Light_Gray_Base', { maxNativeZoom: 16, attribution: ESRI }), esri('Canvas/World_Light_Gray_Reference', { maxNativeZoom: 16 })] },
+  dark:      { name: 'Dark',      sw: '#26282b', layers: () => [esri('Canvas/World_Dark_Gray_Base', { maxNativeZoom: 16, attribution: ESRI }), esri('Canvas/World_Dark_Gray_Reference', { maxNativeZoom: 16 })] },
+  standard:  { name: 'Standard',  sw: 'linear-gradient(135deg,#aad3df,#f2efe9 55%,#c8facc)', layers: () => [L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM })] },
+  satellite: { name: 'Satellite', sw: 'linear-gradient(135deg,#2f4a2a,#6b7a4a 50%,#3a5a7a)', layers: () => [esri('World_Imagery', { attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' }), esri('Reference/World_Boundaries_and_Places')] },
+  terrain:   { name: 'Terrain',   sw: 'linear-gradient(135deg,#d9e8c4,#e8d9b5 55%,#b9d3a0)', layers: () => [L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: OSM + ', SRTM, © OpenTopoMap (CC-BY-SA)' })] },
+};
+const dark = matchMedia('(prefers-color-scheme: dark)');
+let baseKey = localStorage.getItem('rentmap.basemap'), baseLayers = [];
+const defaultBase = () => dark.matches ? 'dark' : 'light';
+function setBase(key, persist) {
+  if (!BASEMAPS[key]) key = defaultBase();
+  baseLayers.forEach(l => l.remove());
+  baseLayers = BASEMAPS[key].layers(); baseLayers.forEach(l => l.addTo(map).bringToBack());
+  baseKey = key; if (persist) localStorage.setItem('rentmap.basemap', key);
+  document.querySelectorAll('.mapsw .menu button').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+}
+dark.addEventListener('change', () => { if (!localStorage.getItem('rentmap.basemap')) setBase(defaultBase(), false); });
+const switcher = L.control({ position: 'topright' });
+switcher.onAdd = () => {
+  const d = L.DomUtil.create('div', 'mapsw');
+  d.innerHTML = '<button class="glass" title="Map style" aria-label="Map style"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".45"/></svg></button>' +
+    '<div class="menu glass">' + Object.entries(BASEMAPS).map(([k, b]) => `<button data-k="${k}"><span class="sw" style="background:${b.sw}"></span>${b.name}<span class="ck">✓</span></button>`).join('') + '</div>';
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+  d.querySelector(':scope > button').onclick = () => d.classList.toggle('open');
+  d.querySelectorAll('.menu button').forEach(b => b.onclick = () => { setBase(b.dataset.k, true); d.classList.remove('open'); });
+  map.on('click', () => d.classList.remove('open'));
+  return d;
+};
+switcher.addTo(map); L.control.zoom({ position: 'topright' }).addTo(map);
+setBase(baseKey, false);
 const legend = L.control({ position: 'bottomright' });
-const buildLegend = () => { const d = L.DomUtil.create('div', 'legend');
+const buildLegend = () => { const d = L.DomUtil.create('div', 'legend glass');
   const l = lim(), c = l.code;
   d.innerHTML = `<i style="background:var(--cheap)"></i>up to ${money(l.low, c)}<br><i style="background:var(--mid)"></i>${num(l.low)}–${money(l.high, c)}<br>` +
     `<i style="background:var(--high)"></i>over ${money(l.high, c)}<br>` + '<i style="background:var(--unk)"></i>price unknown<br>' +
-    '<span style="border:1.5px dashed #888;padding:0 4px;border-radius:6px">dashed</span> — approximate location'; return d; };
+    '<span class="dash">dashed</span> — approximate location'; return d; };
 legend.onAdd = buildLegend; legend.addTo(map);
 
 function visible(r) {
@@ -46,11 +80,10 @@ function popupHtml(r) {
   const btn = s => `<button data-s="${s}" class="${r.status===s?'on':''}">${STATUS_LABEL[s]}</button>`;
   return `<div class="pop" data-id="${esc(r.post_id)}">
     <h3>${esc(r.address)}</h3>
-    <p><b>${esc(r.type || '')}</b></p>
-    <p>💶 ${esc(r.price_text || priceLabel(r))}</p>
-    <p>📅 Available: ${esc(r.available_from || 'not specified')}</p>
-    ${r.note ? `<p style="color:#6b6a65">${esc(r.note)}</p>` : ''}
-    ${r.approx ? '<p style="color:#c98a12">Approximate location</p>' : ''}
+    <p class="big" style="color:${color(r)}">${esc(r.price_text || priceLabel(r))}</p>
+    <p class="sub">${esc(r.type || '')}${r.type ? ' · ' : ''}available ${esc(r.available_from || 'not specified')}</p>
+    ${r.note ? `<p class="sub">${esc(r.note)}</p>` : ''}
+    ${r.approx ? '<p class="sub" style="color:var(--mid)">Approximate location</p>' : ''}
     <p class="links"><a href="${esc(r.url)}" target="_blank" rel="noopener">Facebook post ↗</a>
        <a href="${esc(gmaps)}" target="_blank" rel="noopener">Google Maps ↗</a></p>
     <div class="st">${['favorite','contacted','rejected','new'].map(btn).join('')}</div>
@@ -72,6 +105,7 @@ map.on('popupopen', e => {
 
 function select(id, fly) {
   selected = id;
+  Object.entries(markers).forEach(([k, m]) => m.getElement()?.firstChild?.classList.toggle('sel', k === id));
   document.querySelectorAll('.item').forEach(n => n.classList.toggle('active', n.dataset.id === id));
   const m = markers[id];
   if (m) { if (fly) map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 15), { duration: .5 }); m.openPopup(); }
@@ -84,8 +118,8 @@ function render(fit) {
   const list = $('list'); list.innerHTML = '';
   for (const r of vis) {
     if (r.lat != null) {
-      const icon = L.divIcon({ className: 'pin', html: `<span class="${r.approx ? 'approx' : ''}" style="background:${color(r)}">${priceLabel(r)}</span>` });
-      markers[r.post_id] = L.marker([r.lat, r.lng], { icon }).addTo(map).bindPopup(popupHtml(r), { maxWidth: 300 })
+      const icon = L.divIcon({ className: 'pin', html: `<span class="${r.approx ? 'approx' : ''}${r.post_id === selected ? ' sel' : ''}" style="background:${color(r)}">${priceLabel(r)}</span>` });
+      markers[r.post_id] = L.marker([r.lat, r.lng], { icon }).addTo(map).bindPopup(popupHtml(r), { maxWidth: 300, autoPanPaddingTopLeft: padL(), autoPanPaddingBottomRight: [30, 30] })
         .on('click', () => select(r.post_id, false));
     }
     const d = document.createElement('div');
@@ -100,8 +134,9 @@ function render(fit) {
     d.onclick = () => r.lat != null ? select(r.post_id, true) : window.open(r.url, '_blank', 'noopener');
     list.appendChild(d);
   }
+  if (!vis.length) list.innerHTML = `<div class="empty">${rows.length ? 'No listings match these filters.' : 'No listings yet.<br>Add your groups in Settings, log in, then pick a period above.'}</div>`;
   $('count').textContent = rows.length ? `Showing ${vis.length} of ${rows.length}` : 'Nothing here yet — add groups in Settings and press a period button.';
-  if (fit && Object.keys(markers).length) map.fitBounds(L.featureGroup(Object.values(markers)).getBounds().pad(0.1));
+  if (fit && Object.keys(markers).length) map.fitBounds(L.featureGroup(Object.values(markers)).getBounds(), { paddingTopLeft: padL(), paddingBottomRight: [30, 30], maxZoom: 16 });
 }
 ['max','status','unk','q'].forEach(id => $(id).addEventListener('input', () => render(false)));
 
