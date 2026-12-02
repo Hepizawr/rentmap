@@ -1,5 +1,6 @@
 """Full cycle: groups → scraping → parsing → geocoding → database."""
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 from . import db, groups as groups_mod
@@ -27,11 +28,20 @@ def make_geocoder(settings: dict, log=print) -> Geocoder:
     return g
 
 
-def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetch=None) -> dict:
+def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetch=None, should_stop=lambda: False) -> dict:
     """Parses, geocodes and stores. → {'offers','skipped','unchanged','added','updated'}"""
     st = dict(offers=0, skipped=0, unchanged=0, added=0, updated=0)
-    rows = []
-    for rp in raw:
+    added = updated = 0
+    jobs, pool = [], ThreadPoolExecutor(max_workers=6)
+    total = len(raw)
+    if total:
+        log(f"  reading {total} posts (addresses, photos)")
+    for i, rp in enumerate(raw, 1):
+        if should_stop():
+            log("  stopped — what is already processed is saved")
+            break
+        if i % 10 == 0:
+            log(f"  processed {i}/{total}")
         if not rp.text:
             continue
         if db.seen_hash(rp.post_id) == rp.text_hash:
@@ -48,9 +58,8 @@ def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetc
         if parsed.get("address") or parsed.get("district"):
             if (loc := geocoder.locate(parsed.get("address"), parsed.get("district"))):
                 lat, lng, approx = loc[0], loc[1], int(loc[2])
-        names = photos_mod.save(rp.post_id, rp.photos, fetch) if (fetch and rp.photos) else None
-        rows.append({
-            "photos": json.dumps(names) if names else None, "photos_more": rp.photos_more or None,
+        a, u = db.upsert_listings([{
+            "photos": None, "photos_more": rp.photos_more or None,
             "post_id": rp.post_id, "group_id": rp.group_id, "url": rp.url,
             "address": parsed.get("address") or parsed.get("district") or NO_ADDRESS,
             "type": parsed.get("type"), "total": parsed.get("total"), "currency": parsed.get("currency"),
@@ -58,8 +67,21 @@ def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetc
             "note": parsed.get("note"), "lat": lat, "lng": lng, "approx": approx,
             "raw_text": rp.text, "posted_at": rp.posted_at.isoformat(timespec="minutes") if rp.posted_at else None,
             "source": "facebook",
-        })
-    st["added"], st["updated"] = db.upsert_listings(rows)
+        }])
+        added += a
+        updated += u
+        if fetch and rp.photos:                 # photos download in the background while the next addresses are looked up
+            jobs.append((rp.post_id, pool.submit(photos_mod.save, rp.post_id, rp.photos, fetch)))
+    for pid, fut in jobs:
+        try:
+            names = fut.result()
+        except Exception:
+            names = None
+        if names:
+            with db.connect() as c:
+                c.execute("UPDATE listings SET photos=? WHERE post_id=?", (json.dumps(names), pid))
+    pool.shutdown(wait=True)
+    st["added"], st["updated"] = added, updated
     return st
 
 
@@ -134,7 +156,7 @@ def run_scrape(job: Job, hours: float):
                 except ScrapeError as e:
                     job.log(f"  ⚠ {e}", "warn")
                     continue
-                st = process_posts(raw, settings, geocoder, job.log, fetch=_photo_fetcher(ctx))
+                st = process_posts(raw, settings, geocoder, job.log, fetch=_photo_fetcher(ctx, lambda: job.should_stop), should_stop=lambda: job.should_stop)
                 try:
                     title = page.title().split("|")[0].strip()
                 except Exception:
@@ -157,20 +179,22 @@ def run_scrape(job: Job, hours: float):
     job.log(f"Done: {tot['added']} new, {tot['updated']} updated.")
 
 
-def _photo_fetcher(ctx):
-    """Downloads an image through the logged-in browser session (a polite pause between files)."""
+def _photo_fetcher(ctx=None, should_stop=lambda: False):
+    """Downloads an image (signed CDN link, no login needed). Safe to call from several threads."""
+    import httpx
+    client = httpx.Client(timeout=8, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0"})
+
     def fetch(url):
+        if should_stop():
+            return None
         try:
-            r = ctx.request.get(url, timeout=20000)
+            r = client.get(url)
             ctype = r.headers.get("content-type", "")
-            if not r.ok or not ctype.startswith("image/"):
+            if r.status_code != 200 or not ctype.startswith("image/"):
                 return None
-            body = r.body()
+            return r.content, ctype
         except Exception:
             return None
-        import time
-        time.sleep(0.3)
-        return body, ctype
     return fetch
 
 
