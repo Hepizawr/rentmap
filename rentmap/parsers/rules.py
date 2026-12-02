@@ -25,8 +25,9 @@ def _line(text: str, pos: int) -> str:
 
 # ── price ───────────────────────────────────────────────────────────────────────────────────
 def parse_price(text: str, lex: Lexicon):
-    """→ (total | None, currency | None, price_text | None).
-    total = the full monthly amount including utilities, when it can be determined."""
+    """→ (total | None, currency | None, price_text | None, partial).
+    total = the full monthly amount including utilities, when it can be determined.
+    partial = True when the post says utilities are paid on top without giving the amount: total is then just the rent."""
     n = fold(text)
     fallback_cur = lex.currencies[0]
 
@@ -34,7 +35,7 @@ def parse_price(text: str, lex: Lexicon):
         code, tm = lex.resolve_currency(m["t"])
         v = parse_amount(m["n"]) * tm
         if v >= currency_limits(code)["rent_min"]:
-            return v, code, _line(text, m.start())
+            return v, code, _line(text, m.start()), False
 
     if (m := lex.plus_util.search(n)):
         any_tok = lex.money.search(n)
@@ -42,7 +43,7 @@ def parse_price(text: str, lex: Lexicon):
         rent, en = float(m["rent"]), float(m["en"])
         lim = currency_limits(code)
         if lim["rent_min"] <= rent <= lim["rent_max"]:
-            return rent + en, code, _line(text, m.start())
+            return rent + en, code, _line(text, m.start()), False
 
     rent = en = None
     rent_pos = rent_end = 0
@@ -72,10 +73,10 @@ def parse_price(text: str, lex: Lexicon):
         if rent is None and lim["rent_min"] <= val <= lim["rent_max"]:
             rent, rent_pos, rent_end, code = val, m.start(), m.end(), c
     if rent is None and explicit is None:
-        return None, None, None
+        return None, None, None, False
     ptext = _line(text, rent_pos)
     if explicit is not None:
-        return explicit[0], explicit[1], ptext
+        return explicit[0], explicit[1], ptext, False
     # Look only near the amount (same sentence), so "sans frais d'agence" elsewhere does not matter.
     win = n[rent_pos:rent_end + 60].split("\n")[0]
     inc_near, exc_near = lex.included.search(win), lex.not_included.search(win)
@@ -86,12 +87,12 @@ def parse_price(text: str, lex: Lexicon):
     else:
         included = bool(lex.included.search(n)) and not lex.not_included.search(n)
     if included:
-        return rent, code, ptext
+        return rent, code, ptext, False
     if en is not None:
-        return rent + en, code, ptext
+        return rent + en, code, ptext, False
     if not re.search(lex.util_alt, n):             # utilities are not mentioned at all → the price is the price
-        return rent, code, ptext
-    return None, code, ptext
+        return rent, code, ptext, False
+    return rent, code, ptext, True                 # rent + utilities of unknown size: show the rent, flagged
 
 
 # ── rooms / area / date / notes ─────────────────────────────────────────────────────────────
@@ -106,7 +107,8 @@ def _rooms_re(lex: Lexicon):
     for l in lex.langs:
         parts += _alt(_split(LANGS[l].get("rooms")), bool(LANGS[l].get("nb")))
     alt = "|".join(sorted(set(parts), key=len, reverse=True)) or r"(?!x)x"
-    return re.compile(rf"(?<![\d,.])(\d(?:[,.]5)?)\s*[-\s]?\s*(?:{alt})")
+    # "2-х кімнатна", "2х комнатная": an optional "x/х" may sit between the number and the word
+    return re.compile(rf"(?<![\d,.])(\d(?:[,.]5)?)\s*[-\s]?\s*(?:[xх]\s*[-\s]?\s*)?(?:{alt})")
 
 
 def parse_type(text: str, lex: Lexicon):
@@ -357,7 +359,7 @@ def is_offer(text: str, lex: Lexicon) -> bool:
         return False
     if not lex.rent.search(n):
         return False
-    _, _, ptext = parse_price(text, lex)
+    _, _, ptext, _ = parse_price(text, lex)
     return ptext is not None or bool(_rooms_re(lex).search(n) or lex.studio.search(n) or ROOM_PLUS.search(n)
                                      or (lex.alias_re and lex.alias_re.search(n)))
 
@@ -367,11 +369,11 @@ def parse_post(text: str, city: str = "", country: str = "", languages: str = "a
     lex = lex or lexicon_for(country, languages)
     if len(text) < 25 or not is_offer(text, lex):
         return None
-    total, currency, ptext = parse_price(text, lex)
+    total, currency, ptext, partial = parse_price(text, lex)
     address, district = parse_address(text, lex, city)
     cur = currency or lex.currencies[0]
     return {
         "address": address, "district": district, "type": parse_type(text, lex), "total": total,
-        "currency": cur, "price_text": ptext,
+        "currency": cur, "price_text": ptext, "price_partial": partial,
         "available_from": parse_available(text, lex), "note": parse_note(text, lex, cur),
     }

@@ -60,7 +60,18 @@ def test_process_posts_end_to_end():
     assert (st["offers"], st["skipped"], st["added"]) == (2, 1, 2)
     rows = {r["post_id"]: r for r in db.list_listings()}
     assert rows["1"]["total"] == 850 and rows["1"]["lat"] == 48.1 and rows["1"]["source"] == "facebook"
-    assert rows["3"]["total"] is None and rows["3"]["address"] == "Vinohrady"
+    assert rows["3"]["total"] == 600 and rows["3"]["total_partial"] == 1 and rows["3"]["address"] == "Vinohrady"
     # second pass: nothing changed → skipped without parsing
     st2 = pipeline.process_posts(posts, s, FakeGeo())
     assert st2["unchanged"] == 3 and st2["added"] == 0
+
+
+def test_old_listings_without_a_price_get_one_from_their_saved_text():
+    from rentmap.pipeline import reparse_missing_prices
+    db.save_settings({"city": "Kyiv", "country_code": "ua"})
+    db.upsert_listings([{"post_id": "42", "group_id": "g", "url": "u", "address": "A", "total": None, "currency": "UAH",
+                         "raw_text": "Здається в оренду 2-х кімнатна квартира, є ліфт. Комунальні послуги за лічильниками. Довготривала оренда, 18000 грн. в місяць + комунальні."}])
+    assert reparse_missing_prices() == 1
+    row = [r for r in db.list_listings() if r["post_id"] == "42"][0]
+    assert row["total"] == 18000 and row["total_partial"] == 1
+    assert reparse_missing_prices() == 0

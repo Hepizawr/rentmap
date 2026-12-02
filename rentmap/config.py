@@ -18,6 +18,8 @@ def profile_dir() -> Path:
     return home() / "browser-profile"
 
 
+PARSER_VERSION = 2          # bump when the rules parser improves: already-seen posts are then re-read once
+
 DEFAULT_SETTINGS = {
     # City / geocoding
     "city": "",                        # chosen on first run (welcome dialog)

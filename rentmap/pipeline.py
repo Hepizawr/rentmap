@@ -54,13 +54,32 @@ def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetc
             "post_id": rp.post_id, "group_id": rp.group_id, "url": rp.url,
             "address": parsed.get("address") or parsed.get("district") or NO_ADDRESS,
             "type": parsed.get("type"), "total": parsed.get("total"), "currency": parsed.get("currency"),
-            "price_text": parsed.get("price_text"), "available_from": parsed.get("available_from"),
+            "price_text": parsed.get("price_text"), "total_partial": int(bool(parsed.get("price_partial"))), "available_from": parsed.get("available_from"),
             "note": parsed.get("note"), "lat": lat, "lng": lng, "approx": approx,
             "raw_text": rp.text, "posted_at": rp.posted_at.isoformat(timespec="minutes") if rp.posted_at else None,
             "source": "facebook",
         })
     st["added"], st["updated"] = db.upsert_listings(rows)
     return st
+
+
+def reparse_missing_prices(settings: dict = None) -> int:
+    """Stored listings that have no price are read again from their saved text (offline, instant), so that
+    parser improvements also reach old listings. → how many got a price."""
+    settings = settings or db.get_settings()
+    n = 0
+    with db.connect() as c:
+        rows = c.execute("SELECT post_id, raw_text FROM listings WHERE total IS NULL AND raw_text IS NOT NULL AND raw_text != ''").fetchall()
+        for r in rows:
+            try:
+                p = parse(r["raw_text"], settings)
+            except Exception:
+                continue
+            if p and p.get("total") is not None:
+                c.execute("UPDATE listings SET total=?, currency=COALESCE(?, currency), price_text=COALESCE(?, price_text), total_partial=? WHERE post_id=?",
+                          (p["total"], p.get("currency"), p.get("price_text"), int(bool(p.get("price_partial"))), r["post_id"]))
+                n += 1
+    return n
 
 
 def run_login(job: Job):

@@ -55,6 +55,7 @@ EXTRA_LISTING_COLUMNS = {
     "photos_more": "INTEGER DEFAULT 0", # photos that Facebook hid behind a "+N" tile
     "viewing_at": "TEXT",              # when the viewing is booked, local time "YYYY-MM-DDTHH:MM"
     "status_at": "TEXT",               # when the status was last changed
+    "total_partial": "INTEGER DEFAULT 0",  # 1 = "total" is only the rent; utilities are extra and their amount is not stated
 }
 
 STATUSES = {"new", "favorite", "contacted", "viewing", "viewed", "contract", "rejected", "taken"}
@@ -123,7 +124,7 @@ def from_legacy(it: dict) -> dict:
 
 
 _COLS = ["group_id", "url", "address", "type", "total", "currency", "price_text", "available_from",
-         "note", "lat", "lng", "approx", "raw_text", "posted_at", "source", "photos", "photos_more"]
+         "note", "lat", "lng", "approx", "raw_text", "posted_at", "source", "photos", "photos_more", "total_partial"]
 
 
 def upsert_listings(rows: list) -> tuple:
@@ -143,15 +144,15 @@ def upsert_listings(rows: list) -> tuple:
                        note=:note, lat=COALESCE(:lat, lat), lng=COALESCE(:lng, lng),
                        approx=CASE WHEN :lat IS NULL THEN approx ELSE :approx END,
                        raw_text=COALESCE(:raw_text, raw_text), posted_at=COALESCE(:posted_at, posted_at),
-                       photos=COALESCE(:photos, photos), photos_more=COALESCE(:photos_more, photos_more),
+                       photos=COALESCE(:photos, photos), photos_more=COALESCE(:photos_more, photos_more), total_partial=COALESCE(:total_partial, total_partial),
                        updated_at=:ts WHERE post_id=:post_id""", d)
                 updated += 1
             else:
                 c.execute(
                     """INSERT INTO listings (post_id, group_id, url, address, type, total, currency, price_text,
-                       available_from, note, lat, lng, approx, raw_text, posted_at, source, photos, photos_more, first_seen, updated_at)
+                       available_from, note, lat, lng, approx, raw_text, posted_at, source, photos, photos_more, total_partial, first_seen, updated_at)
                        VALUES (:post_id, :group_id, :url, :address, :type, :total, COALESCE(:currency, 'EUR'), :price_text,
-                       :available_from, :note, :lat, :lng, :approx, :raw_text, :posted_at, :source, :photos, COALESCE(:photos_more, 0), :ts, :ts)""", d)
+                       :available_from, :note, :lat, :lng, :approx, :raw_text, :posted_at, :source, :photos, COALESCE(:photos_more, 0), COALESCE(:total_partial, 0), :ts, :ts)""", d)
                 added += 1
     return added, updated
 
@@ -160,7 +161,7 @@ def list_listings() -> list:
     with connect() as c:
         rows = [dict(r) for r in c.execute(
             "SELECT post_id,group_id,url,address,type,total,currency,price_text,available_from,note,lat,lng,"
-            "approx,status,status_at,viewing_at,comment,first_seen,updated_at,posted_at,source,photos,photos_more FROM listings ORDER BY first_seen DESC")]
+            "approx,status,status_at,viewing_at,comment,first_seen,updated_at,posted_at,source,photos,photos_more,total_partial FROM listings ORDER BY first_seen DESC")]
     for r in rows:
         try:
             r["photos"] = json.loads(r["photos"]) if r["photos"] else []

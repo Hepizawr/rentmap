@@ -95,7 +95,8 @@ class RawPost:
 
     @property
     def text_hash(self) -> str:
-        return hashlib.sha1(self.text.encode("utf-8")).hexdigest()[:16]
+        from .. import config
+        return hashlib.sha1(f"{config.PARSER_VERSION}:{self.text}".encode("utf-8")).hexdigest()[:16]
 
 
 def clean_text(text: str) -> str:

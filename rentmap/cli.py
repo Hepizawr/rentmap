@@ -106,6 +106,11 @@ def main(argv=None) -> int:
     print(f"Map is running at {url}  (Ctrl+C to stop)\nData: {config.home()}")
     if not getattr(a, "no_browser", False):
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    try:
+        from . import pipeline
+        pipeline.reparse_missing_prices()
+    except Exception:
+        pass                                      # never block the start
     uvicorn.run(create_app(port), host="127.0.0.1", port=port, log_level="warning")
     return 0
 

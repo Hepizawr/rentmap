@@ -14,7 +14,7 @@ const lim = () => (settings.detected && settings.detected.limits) || { code:'EUR
 const num = n => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
 const money = (n, c) => ['$','£','¥','₩','₹'].includes(sym(c)) ? sym(c) + num(n) : num(n) + ' ' + sym(c);
 const color = r => r.total == null ? 'var(--unk)' : r.total <= lim().low ? 'var(--cheap)' : r.total <= lim().high ? 'var(--mid)' : 'var(--high)';
-const priceLabel = r => r.total == null ? '? ' + sym(r.currency) : money(r.total, r.currency);
+const priceLabel = r => r.total == null ? '? ' + sym(r.currency) : money(r.total, r.currency) + (r.total_partial ? '+' : '');
 const isNew = r => (Date.now() - new Date(r.first_seen)) < 36 * 3600 * 1000;
 
 async function api(method, url, body) {
@@ -116,7 +116,7 @@ const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso); return is
 // ── details panel (opens on the right when you click a listing or a pin) ───────────
 function panelHtml(r) {
   const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address + ', ' + (settings.city || ''));
-  const facts = [['Type', r.type], ['Available', r.available_from || 'not specified'], ['Posted', fmtDate(r.posted_at)], ['Found', fmtDate(r.first_seen)],
+  const facts = [['Type', r.type], ...(r.total_partial ? [['Price', 'rent only — utilities are extra (amount not stated)']] : []), ['Available', r.available_from || 'not specified'], ['Posted', fmtDate(r.posted_at)], ['Found', fmtDate(r.first_seen)],
                  ['Location', r.lat == null ? 'not found on the map' : r.approx ? 'approximate' : 'exact address'],
                  ...(r.status !== 'new' && r.status_at ? [['Status set', fmtDate(r.status_at)]] : [])].filter(f => f[1]);
   return `<button class="icon pclose" id="pClose" aria-label="Close">✕</button>

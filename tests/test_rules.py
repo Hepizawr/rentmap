@@ -19,7 +19,7 @@ def test_deposit_is_not_rent():
 
 
 def test_unknown_energy_gives_none():
-    assert rules.parse_price("Prenájom 600 € + energie", SK)[0] is None
+    assert rules.parse_price("Prenájom 600 € + energie", SK)[0] == 600 and rules.parse_price("Prenájom 600 € + energie", SK)[3] is True
 
 
 def test_seekers_and_sales_are_skipped():
@@ -38,3 +38,11 @@ def test_ukrainian_post():
                          "Без комісії. Вільна з 15.12.", "Springfield", "sk")
     assert r["district"] == "Lúky" and "Липова 12" in r["address"]
     assert r["total"] == 700
+
+
+def test_ukrainian_price_with_utilities_on_top_is_shown_as_rent_only():
+    text = ("Здається в оренду 2-х кімнатна квартира. Сталінка, 6-й поверх, є ліфт. Проспект Повітряних Сил.\n"
+            "Комунальні послуги за лічильниками.\nДовготривала оренда, 18000 грн. в місяць + комунальні. Оплата за перший місяць + залоговий платіж.")
+    r = rules.parse_post(text, "Kyiv", "ua")
+    assert r["total"] == 18000 and r["currency"] == "UAH" and r["price_partial"] is True
+    assert r["type"] and r["type"].startswith("2")
