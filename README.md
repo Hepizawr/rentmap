@@ -9,7 +9,10 @@ Add the Facebook groups you follow, press **“last 24 hours”**, and rentmap c
 
 - [Quick start](#quick-start-5-minutes) · [Using it](#using-it) · [Is it safe?](#is-it-safe--verify-it-yourself) · [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [For developers](#for-developers)
 
-> ⚠️ **Please read:** Facebook’s terms forbid automated data collection. rentmap behaves like normal browsing (pauses, small volumes, a visible window, only *your* login), but there is still a risk that Facebook temporarily restricts your account. Use it sparingly, on your own account, at your own risk.
+> ⚠️ **Please read — use it responsibly, for yourself only.** Facebook’s terms forbid automated data collection, and constant automated browsing can be flagged as a bot, which may get your account restricted or blocked.
+> - **Do:** check a few times a day, for the recent period only (24 h – 3 days), like a person opening the groups; use your own account, only groups you really belong to, for the one city where you are looking.
+> - **Don’t:** run it around the clock, over huge periods or on many groups at once; and don’t use it as a search service, a listings site or a tool for many cities or for other people (for example as a realtor or agency collecting listings for clients).
+> - You use it at your own risk.
 
 ---
 
