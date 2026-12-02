@@ -223,7 +223,7 @@ document.getElementById("copy").onclick=function(){var b=this,t=OS[cur].cmd;
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var r=document.createRange();r.selectNodeContents(document.getElementById("cmd"));var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("copy")}).then(function(){b.textContent="Copied ✓";b.className="done";setTimeout(function(){b.textContent="Copy";b.className=""},2000)});};
 show(cur);
 // Visit counting (optional, cookieless). Put your GoatCounter site name in GC to switch it on, e.g. var GC="rentmap".
-var GC="";
+var GC="rentmap";
 function ev(name){try{window.goatcounter&&window.goatcounter.count({path:name,title:name,event:true})}catch(e){}}
 if(GC){var sc=document.createElement("script");sc.async=true;sc.src="https://gc.zgo.at/count.js";sc.dataset.goatcounter="https://"+GC+".goatcounter.com/count";document.head.appendChild(sc);
  var f=document.querySelector("footer .wrap");if(f)f.innerHTML=f.innerHTML.replace("this page loads nothing from third parties","this page counts visits with GoatCounter: no cookies, no personal data");}
