@@ -75,3 +75,14 @@ def test_city_picker(c, monkeypatch):
     assert (s["city"], s["country_code"], s["city_center"]) == ("Vienna", "at", [48.2, 16.37])
     assert s["detected"]["currency"] == "EUR"
     assert c.post("/api/geo/select", json={"city": "", "lat": 1, "lng": 1}).status_code == 400
+
+
+def test_all_statuses_can_be_set_and_junk_is_refused(c):
+    from rentmap import db
+    db.upsert_listings([{"post_id": "5", "group_id": "g", "url": "u", "address": "A", "total": 500, "currency": "EUR"}])
+    for st in ("favorite", "contacted", "viewing", "viewed", "rejected", "taken", "new"):
+        assert c.post("/api/listings/5", json={"status": st}).status_code == 200
+        assert [r for r in c.get("/api/listings").json() if r["post_id"] == "5"][0]["status"] == st
+    assert c.post("/api/listings/5", json={"status": "bogus"}).status_code == 400
+    assert c.post("/api/listings/5", json={"comment": "call 5pm"}).status_code == 200
+    assert c.post("/api/listings/nope", json={"status": "viewed"}).status_code == 404

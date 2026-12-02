@@ -43,7 +43,10 @@
           <option value="new">New</option>
           <option value="favorite">Favorites ★</option>
           <option value="contacted">Contacted</option>
+          <option value="viewing">Viewing booked</option>
+          <option value="viewed">Viewed</option>
           <option value="rejected">Rejected</option>
+          <option value="taken">Already rented</option>
         </select></label>
       <label class="row"><input id="unk" type="checkbox" checked> Show listings with unknown price</label>
       <label class="row" style="grid-column:1/-1"><input id="q" type="search" placeholder="Search: street, district, type…" style="flex:1"></label>
@@ -52,6 +55,7 @@
   </header>
   <div id="list"></div>
 </aside>
+<section id="panel" class="panel" hidden aria-label="Listing details"></section>
 
 <div id="modal" class="modal" hidden>
   <div class="card">

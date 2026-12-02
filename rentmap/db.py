@@ -54,7 +54,7 @@ EXTRA_LISTING_COLUMNS = {
     "photos_more": "INTEGER DEFAULT 0", # photos that Facebook hid behind a "+N" tile
 }
 
-STATUSES = {"new", "favorite", "contacted", "rejected"}
+STATUSES = {"new", "favorite", "contacted", "viewing", "viewed", "rejected", "taken"}
 _initialised: set = set()
 
 

@@ -1,4 +1,7 @@
-const STATUS_LABEL = { new:'new', favorite:'★ favorite', contacted:'contacted', rejected:'rejected' };
+// status key → [label, colour]. Keep in sync with STATUSES in rentmap/db.py
+const STATUS = { new:['New','var(--unk)'], favorite:['★ Favorite','#ffcc00'], contacted:['Contacted','var(--accent)'], viewing:['Viewing booked','var(--mid)'],
+                 viewed:['Viewed','#af52de'], rejected:['Rejected','var(--bad)'], taken:['Already rented','#8e8e93'] };
+const OUT = ['rejected', 'taken'];                         // listings that are out of the running
 const $ = id => document.getElementById(id);
 let rows = [], markers = {}, selected = null, settings = {}, pollTimer = null, jobNext = 0, lastJobId = null;
 
@@ -68,7 +71,7 @@ legend.onAdd = buildLegend; legend.addTo(map);
 function visible(r) {
   const max = +$('max').value, st = $('status').value, q = $('q').value.trim().toLowerCase();
   if (r.total == null ? !$('unk').checked : r.total > max) return false;
-  if (st === 'active' && r.status === 'rejected') return false;
+  if (st === 'active' && OUT.includes(r.status)) return false;
   if (!['active','all'].includes(st) && r.status !== st) return false;
   if (q && !(`${r.address} ${r.type} ${r.note} ${r.price_text}`.toLowerCase().includes(q))) return false;
   return true;
@@ -90,44 +93,69 @@ $('lbPrev').onclick = () => lbStep(-1); $('lbNext').onclick = () => lbStep(1); $
 $('lb').addEventListener('mousedown', e => { if (e.target === $('lb')) $('lb').hidden = true; });
 document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.key === 'ArrowLeft') lbStep(-1); if (e.key === 'ArrowRight') lbStep(1); if (e.key === 'Escape') $('lb').hidden = true; });
 
-function popupHtml(r) {
-  const city = settings.city || '';
-  const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address + ', ' + city);
-  const btn = s => `<button data-s="${s}" class="${r.status===s?'on':''}">${STATUS_LABEL[s]}</button>`;
-  return `<div class="pop" data-id="${esc(r.post_id)}">
-    ${galleryHtml(r)}<h3>${esc(r.address)}</h3>
-    <p class="big" style="color:${color(r)}">${esc(r.price_text || priceLabel(r))}</p>
-    <p class="sub">${esc(r.type || '')}${r.type ? ' · ' : ''}available ${esc(r.available_from || 'not specified')}</p>
-    ${r.note ? `<p class="sub">${esc(r.note)}</p>` : ''}
-    ${r.approx ? '<p class="sub" style="color:var(--mid)">Approximate location</p>' : ''}
-    <p class="links"><a href="${esc(r.url)}" target="_blank" rel="noopener">Facebook post ↗</a>
-       <a href="${esc(gmaps)}" target="_blank" rel="noopener">Google Maps ↗</a></p>
-    <div class="st">${['favorite','contacted','rejected','new'].map(btn).join('')}</div>
-    <textarea placeholder="My comment…">${esc(r.comment || '')}</textarea>
-  </div>`;
+const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(undefined, { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); };
+
+// ── details panel (opens on the right when you click a listing or a pin) ───────────
+function panelHtml(r) {
+  const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address + ', ' + (settings.city || ''));
+  const facts = [['Type', r.type], ['Available', r.available_from || 'not specified'], ['Posted', fmtDate(r.posted_at)], ['Found', fmtDate(r.first_seen)],
+                 ['Location', r.lat == null ? 'not found on the map' : r.approx ? 'approximate' : 'exact address']].filter(f => f[1]);
+  return `<button class="icon pclose" id="pClose" aria-label="Close">✕</button>
+    ${galleryHtml(r)}
+    <h2 class="ptitle">${esc(r.address)}</h2>
+    <div class="pprice" style="color:${color(r)}">${esc(r.price_text || priceLabel(r))}</div>
+    <dl class="facts">${facts.map(f => `<dt>${f[0]}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>
+    ${r.note ? `<p class="pnote">${esc(r.note)}</p>` : ''}
+    <div class="btnrow"><a class="btnlink primary" href="${esc(r.url)}" target="_blank" rel="noopener">Open on Facebook ↗</a>
+      <a class="btnlink" href="${esc(gmaps)}" target="_blank" rel="noopener">Google Maps ↗</a></div>
+    <h3 class="psec">Status</h3>
+    <div class="chips" id="pStatus"></div>
+    <h3 class="psec">My notes</h3>
+    <textarea id="pComment" placeholder="Phone number, questions, impressions…"></textarea>`;
+}
+function paintStatus(r) {
+  const box = $('pStatus'); if (!box) return;
+  box.innerHTML = Object.entries(STATUS).map(([k, [label, col]]) =>
+    `<button class="chip${r.status === k ? ' on' : ''}" data-s="${k}" style="--c:${col}" aria-pressed="${r.status === k}">${label}</button>`).join('');
+  box.querySelectorAll('.chip').forEach(b => b.onclick = () => save(r.post_id, { status: b.dataset.s }));
+}
+function openPanel(id) {
+  const r = rows.find(x => x.post_id === id); if (!r) return;
+  const p = $('panel'); p.innerHTML = panelHtml(r); p.hidden = false; p.scrollTop = 0;
+  document.body.classList.add('panel-open');
+  paintStatus(r);
+  $('pClose').onclick = closePanel;
+  p.querySelectorAll('.gal img').forEach(im => im.onclick = () => openViewer(r, +im.dataset.i));
+  const ta = $('pComment'); ta.value = r.comment || '';
+  let t = null;                                     // saved while you type; the panel is never redrawn, so nothing is lost
+  const flush = () => { clearTimeout(t); if (ta.value !== (r.comment || '')) save(id, { comment: ta.value }); };
+  ta.oninput = () => { clearTimeout(t); t = setTimeout(flush, 600); };
+  ta.onblur = flush;
+}
+function closePanel() {
+  selected = null; $('panel').hidden = true; document.body.classList.remove('panel-open');
+  document.querySelectorAll('.item.active').forEach(n => n.classList.remove('active'));
+  Object.values(markers).forEach(m => m.getElement()?.firstChild?.classList.remove('sel'));
 }
 
 async function save(id, patch) {
-  await api('POST', '/api/listings/' + encodeURIComponent(id), patch);
-  Object.assign(rows.find(r => r.post_id === id), patch);
-  render(false);
+  const r = rows.find(x => x.post_id === id); if (!r) return;
+  const prev = Object.fromEntries(Object.keys(patch).map(k => [k, r[k]]));
+  Object.assign(r, patch);                           // show the change at once, undo it if the server refuses
+  if ('status' in patch) { render(false); if (selected === id) paintStatus(r); }
+  try { await api('POST', '/api/listings/' + encodeURIComponent(id), patch); }
+  catch (e) { Object.assign(r, prev); render(false); if (selected === id) paintStatus(r); toast('Could not save: ' + e.message); }
 }
-map.on('popupopen', e => {
-  const el = e.popup.getElement().querySelector('.pop'); if (!el) return;
-  const id = el.dataset.id;
-  el.querySelectorAll('.st button').forEach(b => b.onclick = () => { save(id, { status: b.dataset.s }); map.closePopup(); });
-  const row = rows.find(x => x.post_id === id);
-  el.querySelectorAll('.gal img').forEach(im => im.onclick = () => openViewer(row, +im.dataset.i));
-  el.querySelector('textarea').onchange = ev => save(id, { comment: ev.target.value });
-});
 
 function select(id, fly) {
   selected = id;
   Object.entries(markers).forEach(([k, m]) => m.getElement()?.firstChild?.classList.toggle('sel', k === id));
   document.querySelectorAll('.item').forEach(n => n.classList.toggle('active', n.dataset.id === id));
   const m = markers[id];
-  if (m) { if (fly) map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 15), { duration: .5 }); m.openPopup(); }
+  if (m && fly) map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 15), { duration: .5 });
+  openPanel(id);
 }
+map.on('click', closePanel);
 
 function render(fit) {
   $('maxv').textContent = money(+$('max').value, lim().code);
@@ -136,21 +164,19 @@ function render(fit) {
   const list = $('list'); list.innerHTML = '';
   for (const r of vis) {
     if (r.lat != null) {
-      const icon = L.divIcon({ className: 'pin', html: `<span class="${r.approx ? 'approx' : ''}${r.post_id === selected ? ' sel' : ''}" style="background:${color(r)}">${priceLabel(r)}</span>` });
-      markers[r.post_id] = L.marker([r.lat, r.lng], { icon }).addTo(map).bindPopup(popupHtml(r), { maxWidth: 300, autoPanPaddingTopLeft: padL(), autoPanPaddingBottomRight: [30, 30] })
-        .on('click', () => select(r.post_id, false));
+      const icon = L.divIcon({ className: 'pin', html: `<span class="${r.approx ? 'approx' : ''}${r.post_id === selected ? ' sel' : ''}${OUT.includes(r.status) ? ' out' : ''}" style="background:${color(r)}">${r.status === 'favorite' ? '★ ' : ''}${priceLabel(r)}</span>` });
+      markers[r.post_id] = L.marker([r.lat, r.lng], { icon }).addTo(map).on('click', () => select(r.post_id, false));
     }
     const d = document.createElement('div');
-    d.className = 'item' + (r.status === 'rejected' ? ' rejected' : '') + (r.post_id === selected ? ' active' : '');
+    d.className = 'item' + (OUT.includes(r.status) ? ' rejected' : '') + (r.post_id === selected ? ' active' : '');
     d.dataset.id = r.post_id;
-    const badges = (isNew(r) ? '<span class="badge new1">new</span>' : '') +
-      (r.status === 'favorite' ? '<span class="badge fav">★</span>' : '') +
-      (r.status === 'contacted' ? '<span class="badge con">contacted</span>' : '') +
+    const badges = (isNew(r) && r.status === 'new' ? '<span class="badge new1">new</span>' : '') +
+      (r.status !== 'new' ? `<span class="badge" style="background:color-mix(in srgb, ${STATUS[r.status]?.[1] || 'var(--unk)'} 24%, transparent)">${esc(STATUS[r.status]?.[0] || r.status)}</span>` : '') +
       (r.lat == null ? '<span class="badge noloc" title="The location could not be determined">no pin</span>' : '');
     d.innerHTML = (r.photos && r.photos.length ? `<img class="th" src="${photoUrl(r, r.photos[0])}" loading="lazy" alt="">` : '') +
       `<div class="body"><div class="top"><span>${esc(r.address)}${badges}</span><span class="price" style="color:${color(r)}">${priceLabel(r)}</span></div>
       <div class="meta">${esc(r.type || '')} · available: ${esc(r.available_from || '?')}${r.photos && r.photos.length > 1 ? ' · ' + r.photos.length + ' photos' : ''}</div></div>`;
-    d.onclick = () => r.lat != null ? select(r.post_id, true) : window.open(r.url, '_blank', 'noopener');
+    d.onclick = () => select(r.post_id, r.lat != null);
     list.appendChild(d);
   }
   if (!vis.length) list.innerHTML = `<div class="empty">${rows.length ? 'No listings match these filters.' : 'No listings yet.<br>Add your groups in Settings, log in, then pick a period above.'}</div>`;
@@ -267,7 +293,8 @@ $('title').onclick = openCity;
 $('title').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openCity(); });
 $('closeCity').onclick = () => $('cityModal').hidden = true;
 $('cityModal').addEventListener('mousedown', e => { if (e.target === $('cityModal')) $('cityModal').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('lb').hidden) { $('cityModal').hidden = true; $('modal').hidden = true; } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !$('lb').hidden) return;
+  if (!$('cityModal').hidden || !$('modal').hidden) { $('cityModal').hidden = true; $('modal').hidden = true; } else closePanel(); });
 
 // ── Facebook / jobs ────────────────────────────────────────────────────────
 async function startLogin() {
