@@ -5,7 +5,7 @@ const STATUS = { new:['New','var(--unk)'], favorite:['★ Favorite','#af52de'], 
 const statusColor = r => (r.status && r.status !== 'new' && STATUS[r.status]) ? STATUS[r.status][1] : color(r);
 const OUT = ['rejected', 'taken'];                         // listings that are out of the running
 const $ = id => document.getElementById(id);
-let rows = [], markers = {}, selected = null, settings = {}, pollTimer = null, jobNext = 0, lastJobId = null;
+let sawRunning = false, rows = [], markers = {}, selected = null, settings = {}, pollTimer = null, jobNext = 0, lastJobId = null;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SYMBOL = { EUR:'€', USD:'$', GBP:'£', JPY:'¥', CNY:'¥', KRW:'₩', INR:'₹', RUB:'₽', UAH:'₴', TRY:'₺', ILS:'₪', VND:'₫', THB:'฿' };
@@ -24,6 +24,20 @@ async function api(method, url, body) {
   return data;
 }
 function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, ms); }
+
+// Notices stay on screen until closed (a toast vanishes before people can read it).
+function clearNotice() { const n = $('notice'); n.hidden = true; n.innerHTML = ''; clearTimeout(n._t); }
+function notice(kind, title, text, actions = []) {
+  const n = $('notice'); clearTimeout(n._t);
+  n.className = 'notice ' + kind;
+  n.innerHTML = `<div class="nt"><div class="nm"><b></b><span></span></div><button class="nx" aria-label="Close">✕</button></div>` + (actions.length ? '<div class="na"></div>' : '');
+  n.querySelector('b').textContent = title; n.querySelector('span').textContent = text || '';
+  n.querySelector('.nx').onclick = clearNotice;
+  actions.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { clearNotice(); fn(); }; n.querySelector('.na').appendChild(b); });
+  n.hidden = false; void n.offsetWidth; n.classList.add('shake'); n.scrollIntoView({ block: 'nearest' });
+  if (kind === 'ok') n._t = setTimeout(clearNotice, 10000);
+}
+const openSettingsDialog = () => $('openSettings').click();
 
 // ── map ─────────────────────────────────────────────────────────────────────
 const map = L.map('map', { zoomControl: false }).setView([30, 10], 2);
@@ -225,6 +239,7 @@ function applySettingsToUi() {
   $('fbDot').className = 'dot ' + (on ? 'on' : 'off');
   $('fbText').textContent = usingCdp ? 'Facebook: your Chrome (CDP)' : settings.fb_logged_in ? 'Facebook: logged in' : 'Facebook: not logged in';
   $('loginBtn').hidden = on;
+  $('fbCta').hidden = on; $('fbRow').hidden = !on; $('scrape').classList.toggle('needs-login', !on);
   if (settings.city_center && !rows.some(r => r.lat != null)) map.setView(settings.city_center, 12);
 }
 async function loadSettings() { settings = await api('GET', '/api/settings'); applySettingsToUi(); }
@@ -313,26 +328,52 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !$('lb').h
 
 // ── Facebook / jobs ────────────────────────────────────────────────────────
 async function startLogin() {
-  try { await api('POST', '/api/fb/login'); $('modal').hidden = true; poll(true); toast('Opening the Facebook window…'); }
-  catch (e) { toast(e.message); }
+  clearNotice();
+  try { await api('POST', '/api/fb/login'); $('modal').hidden = true; poll(true); notice('info', 'Opening the Facebook window…', 'Log in there (including any verification). The window closes by itself when you are in.'); }
+  catch (e) { notice('error', 'Could not open the Facebook window', e.message); }
 }
-$('loginBtn').onclick = $('loginBtn2').onclick = startLogin;
+$('loginBtn').onclick = $('loginBtn2').onclick = $('loginBig').onclick = startLogin;
 $('logoutBtn').onclick = async () => {
   if (!confirm('Delete the saved Facebook session from this computer?')) return;
   try { await api('POST', '/api/fb/logout'); await loadSettings(); toast('Session deleted'); } catch (e) { toast(e.message); }
 };
 
 async function startScrape(hours) {
+  clearNotice();
   if (!settings.city) return openCity();
-  if (!settings.fb_logged_in && !settings.cdp_url) return toast('Log in to Facebook first (the "Log in" button).');
-  try { await api('POST', '/api/scrape', { hours }); poll(true); } catch (e) { toast(e.message); }
+  if (!settings.fb_logged_in && !settings.cdp_url) {
+    $('fbCta').classList.remove('shake'); void $('fbCta').offsetWidth; $('fbCta').classList.add('shake');
+    return notice('warn', 'Log in to Facebook first', 'Use the blue button below, then press a period again.');
+  }
+  try {
+    const gs = await api('GET', '/api/groups');
+    if (!gs.some(g => g.enabled)) return notice('warn', 'Add a Facebook group first', 'Paste the link of a group you are a member of in Settings, then press a period again.', [['Open Settings', openSettingsDialog]]);
+    await api('POST', '/api/scrape', { hours }); poll(true);
+  } catch (e) { notice('error', 'Could not start', e.message); }
 }
 document.querySelectorAll('.periods button[data-h]').forEach(b => b.onclick = () => startScrape(+b.dataset.h));
 $('customGo').onclick = () => { const h = +$('customH').value; if (h > 0) startScrape(h); else toast('Enter a number of hours'); };
 $('stopBtn').onclick = () => api('POST', '/api/job/stop');
 
 function setBusy(busy) {
-  document.querySelectorAll('.periods button, #loginBtn, #loginBtn2').forEach(b => b.disabled = busy);
+  document.querySelectorAll('.periods button, #loginBtn, #loginBtn2, #loginBig').forEach(b => b.disabled = busy);
+}
+function report(j) {
+  const label = { scrape: 'Scan', login: 'Facebook login' }[j.kind] || 'Job';
+  if (j.status === 'error') {
+    const msg = ([...j.events].reverse().find(e => e.level === 'error') || {}).msg || 'Something went wrong.';
+    const acts = [];
+    if (/log in|logged in|session|expired/i.test(msg)) acts.push(['Log in to Facebook', startLogin]);
+    if (/group|settings|city/i.test(msg)) acts.push(['Open Settings', openSettingsDialog]);
+    notice('error', label + ' failed', msg, acts);
+  } else if (j.kind === 'login') {
+    if (j.stats.logged_in) notice('ok', 'Facebook connected', 'Now pick a period above to collect listings.');
+    else notice('warn', 'Not logged in', 'The Facebook window was closed before the login finished. Press “Log in to Facebook” and try again.', [['Log in to Facebook', startLogin]]);
+  } else if (j.kind === 'scrape' && j.status === 'done') {
+    const found = j.stats.found ?? 0;
+    if (!found) notice('warn', 'No posts were found', 'Check that the group link is right and that you are a member, or try a longer period.', [['Open Settings', openSettingsDialog]]);
+    else notice('ok', 'Scan finished', `${j.stats.added ?? 0} new and ${j.stats.updated ?? 0} updated listings from ${found} posts.`);
+  }
 }
 async function poll(reset) {
   clearTimeout(pollTimer);
@@ -349,10 +390,12 @@ async function poll(reset) {
   if (j.events.length) log.scrollTop = log.scrollHeight;
   jobNext = j.next;
   const running = j.status === 'running';
+  if (running) sawRunning = true;
   setBusy(running); $('stopBtn').hidden = !running;
   if (running) { pollTimer = setTimeout(poll, 1000); return; }
   await loadSettings(); await loadListings(true);
-  if (j.kind === 'scrape' && j.status === 'done') toast(`Done: ${j.stats.added ?? 0} new, ${j.stats.updated ?? 0} updated`);
+  if (sawRunning || j.age < 30) report(j);          // not for a job that finished long before this page was opened
+  sawRunning = false;
 }
 
 (async () => { await loadSettings(); await loadListings(true); poll(true); if (!settings.city) openCity(); })();

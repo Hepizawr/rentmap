@@ -18,8 +18,13 @@
       <button id="openSettings" class="ghost" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     </div>
 
-    <div class="scrape">
-      <div class="fbstate"><span id="fbDot" class="dot"></span><span id="fbText">Facebook: …</span>
+    <div class="scrape" id="scrape">
+      <div id="notice" class="notice" hidden role="alert" aria-live="assertive"></div>
+      <div id="fbCta" class="fbcta" hidden>
+        <div class="fbt"><b>Step 1 — connect Facebook</b><span>rentmap reads the groups through your own Facebook login. A normal browser window opens; you type your login there yourself.</span></div>
+        <button id="loginBig" class="primary wide">Log in to Facebook</button>
+      </div>
+      <div class="fbstate" id="fbRow"><span id="fbDot" class="dot"></span><span id="fbText">Facebook: …</span>
         <button id="loginBtn" class="link">Log in</button></div>
       <div class="periods">
         <button data-h="24">24 h</button><button data-h="72">3 days</button>

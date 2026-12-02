@@ -31,7 +31,7 @@ class Job:
     def snapshot(self, since: int = 0) -> dict:
         with self._lock:
             return {"id": self.id, "kind": self.kind, "status": self.status, "stats": dict(self.stats),
-                    "events": self.events[since:], "next": len(self.events)}
+                    "events": self.events[since:], "next": len(self.events), "age": round(time.time() - self.started, 1)}
 
 
 class JobManager:
