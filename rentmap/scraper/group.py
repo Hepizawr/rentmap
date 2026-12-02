@@ -1,4 +1,3 @@
-"""Walks a group feed: scrolling, expanding "See more", collecting posts for a period."""
 import random
 import time
 from datetime import datetime
@@ -54,8 +53,6 @@ def dismiss_overlays(page, log=None) -> int:
     return total
 
 
-# Facebook sorts a group feed by "Most relevant" or "Recent activity" (posts bubble up when someone comments).
-# We need "New posts" = by creation time, otherwise the "older than the period" stop rule is wrong.
 SORT_OTHER = ["most relevant", "recent activity", "top posts", "new activity", "relevantné", "najrelevantnejšie", "nedávna aktivita",
               "найактуальніші", "остання активність", "самые актуальные", "недавняя активность", "relevanteste", "letzte aktivität",
               "plus pertinents", "activité récente", "más relevantes", "actividad reciente"]
@@ -85,7 +82,6 @@ JS_PICK_NEW = r"""
 
 
 def ensure_new_posts_sort(page, log=print) -> str:
-    """Makes sure the feed is sorted by creation time ("New posts"). → 'new' | 'switched' | 'unknown'."""
     try:
         state = page.evaluate(JS_SORT_STATE, [SORT_OTHER, SORT_NEW])
         if state == "new":
@@ -93,7 +89,7 @@ def ensure_new_posts_sort(page, log=print) -> str:
         if state == "opened":
             page.wait_for_timeout(700)
             if page.evaluate(JS_PICK_NEW, SORT_NEW):
-                page.wait_for_timeout(1800)                 # let the feed reload
+                page.wait_for_timeout(1800)
                 log("  sort order switched to \"New posts\" (by creation time)")
                 return "switched"
             page.keyboard.press("Escape")
@@ -104,8 +100,6 @@ def ensure_new_posts_sort(page, log=print) -> str:
 
 
 def looks_sorted(times: list) -> bool:
-    """True if the post times (in feed order) are newest-first. With too few posts we cannot tell, so assume yes.
-    A single old pinned post at the top is tolerated."""
     ts = [t for t in times if t]
     pairs = len(ts) - 1
     if pairs < 6:
@@ -146,7 +140,6 @@ def check_blocked(page):
 def scrape_group(page, url: str, cutoff: datetime, *, default_group: str = "", max_posts: int = 150,
                  pause=(1.5, 3.5), old_streak_stop: int = 4, max_idle: int = 6,
                  should_stop: Callable[[], bool] = lambda: False, log=print, sleep=None) -> list:
-    """→ list of RawPost published no earlier than cutoff (plus those whose time could not be determined)."""
     sleep = sleep or (lambda a, b: page.wait_for_timeout(random.uniform(a, b) * 1000))
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=45000)
@@ -177,7 +170,7 @@ def scrape_group(page, url: str, cutoff: datetime, *, default_group: str = "", m
         for rp in extract_posts(page, default_group):
             if rp.post_id in posts:
                 if len(rp.text) > len(posts[rp.post_id].text):
-                    posts[rp.post_id] = rp                     # the text is longer after "See more"
+                    posts[rp.post_id] = rp
                 continue
             posts[rp.post_id] = rp
             new += 1

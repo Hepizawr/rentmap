@@ -1,4 +1,3 @@
-"""Background jobs (login, scraping). Only one runs at a time — the browser profile cannot be shared."""
 import threading
 import time
 import uuid
@@ -13,7 +12,7 @@ class Job:
     def __init__(self, kind: str):
         self.id = uuid.uuid4().hex[:8]
         self.kind = kind
-        self.status = "running"          # running | done | error | stopped
+        self.status = "running"
         self.events: list = []
         self.stats: dict = {}
         self.stop_event = threading.Event()
@@ -53,7 +52,7 @@ class JobManager:
             try:
                 target(job)
                 job.status = "stopped" if job.should_stop else "done"
-            except Exception as e:  # any error must reach the UI
+            except Exception as e:
                 job.log(str(e) or e.__class__.__name__, "error")
                 job.status = "error"
             finally:

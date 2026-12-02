@@ -1,4 +1,3 @@
-"""Full cycle: groups → scraping → parsing → geocoding → database."""
 import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
@@ -29,7 +28,6 @@ def make_geocoder(settings: dict, log=print) -> Geocoder:
 
 
 def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetch=None, should_stop=lambda: False) -> dict:
-    """Parses, geocodes and stores. → {'offers','skipped','unchanged','added','updated'}"""
     st = dict(offers=0, skipped=0, unchanged=0, added=0, updated=0)
     added = updated = 0
     jobs, pool = [], ThreadPoolExecutor(max_workers=6)
@@ -70,7 +68,7 @@ def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetc
         }])
         added += a
         updated += u
-        if fetch and rp.photos:                 # photos download in the background while the next addresses are looked up
+        if fetch and rp.photos:
             jobs.append((rp.post_id, pool.submit(photos_mod.save, rp.post_id, rp.photos, fetch)))
     for pid, fut in jobs:
         try:
@@ -86,8 +84,6 @@ def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetc
 
 
 def reparse_missing_prices(settings: dict = None) -> int:
-    """Stored listings that have no price are read again from their saved text (offline, instant), so that
-    parser improvements also reach old listings. → how many got a price."""
     settings = settings or db.get_settings()
     n = 0
     with db.connect() as c:
@@ -180,7 +176,6 @@ def run_scrape(job: Job, hours: float):
 
 
 def _photo_fetcher(ctx=None, should_stop=lambda: False):
-    """Downloads an image (signed CDN link, no login needed). Safe to call from several threads."""
     import httpx
     client = httpx.Client(timeout=8, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0"})
 

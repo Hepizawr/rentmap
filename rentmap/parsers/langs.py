@@ -39,7 +39,6 @@ def _f(**kw):
 
 
 LANGS = {
-    # ───────────────────────────────── English ─────────────────────────────────
     "en": _f(
         rent="for rent|to rent|to let|for lease|rental*|rent|rents|renting|available to rent|sublet|sublease|room to rent|flat to let",
         offer="for rent|to let|renting out|i am renting|we are renting|offering|available for rent",
@@ -74,7 +73,6 @@ LANGS = {
             "pets allowed": "pets allowed|pet friendly|pet-friendly",
         },
     ),
-    # ───────────────────────────────── German ──────────────────────────────────
     "de": _f(
         rent="zu vermieten|zur miete|vermiet*|vermietung|mietwohnung|miet*|untermiete|zwischenmiete|nachmieter*|wohnung zu vermieten|zimmer zu vermieten",
         offer="zu vermieten|vermiete|vermieten|biete|zur miete|nachmieter",
@@ -108,7 +106,6 @@ LANGS = {
             "garage": "garage|tiefgarage",
         },
     ),
-    # ───────────────────────────────── French ──────────────────────────────────
     "fr": _f(
         rent="à louer|a louer|location*|louer|loue|louons|bail|sous-location|sous location|loyer*|meublé à louer|colocation",
         offer="à louer|a louer|je loue|nous louons|loue|location",
@@ -143,7 +140,6 @@ LANGS = {
             "garage": "garage|box",
         },
     ),
-    # ───────────────────────────────── Spanish ─────────────────────────────────
     "es": _f(
         rent="se alquila|alquiler*|alquilo|en alquiler|alquila*|arriendo|se arrienda|arrendar*|renta|se renta|rento|para alquilar|traspaso|se alquilan",
         offer="se alquila|alquilo|se arrienda|arriendo|se renta|rento|en alquiler|se alquilan",
@@ -178,7 +174,6 @@ LANGS = {
             "garage": "garaje|cochera",
         },
     ),
-    # ───────────────────────────────── Portuguese ──────────────────────────────
     "pt": _f(
         rent="aluga-se|alugo|aluguel|aluguer|para alugar|arrenda-se|arrendamento|arrendo|alugar|aluga*|para arrendar|arrendar|renda|alugam-se|arrendam-se",
         offer="aluga-se|alugo|arrenda-se|arrendo",
@@ -212,7 +207,6 @@ LANGS = {
             "garage": "garagem",
         },
     ),
-    # ───────────────────────────────── Italian ─────────────────────────────────
     "it": _f(
         rent="affitto|affitta*|affittasi|da affittare|in affitto|locazione|cedo|canone|sublocazione|camera in affitto|affittano|affittansi",
         offer="affittasi|affitto|affitta|affittiamo|affittansi|in affitto|da affittare",
@@ -247,7 +241,6 @@ LANGS = {
             "garage": "garage|box",
         },
     ),
-    # ───────────────────────────────── Dutch ───────────────────────────────────
     "nl": _f(
         rent="te huur|huur*|verhuur*|huurwoning|onderhuur|kamer te huur|appartement te huur|verhuren|huurprijs|huurder",
         offer="te huur|verhuur|verhuren|ik verhuur|wij verhuren",
@@ -280,7 +273,6 @@ LANGS = {
             "garage": "garage",
         },
     ),
-    # ───────────────────────────────── Polish ──────────────────────────────────
     "pl": _f(
         rent="do wynajęcia|do wynajecia|wynajm*|wynajmę|wynajme|wynajem|na wynajem|najem|najmu|wynajmuję|wynajmuje|podnajem|oddam|oddam w najem|mieszkanie na wynajem|pokój do wynajęcia|pokoj do wynajecia",
         offer="do wynajęcia|do wynajecia|wynajmę|wynajme|wynajmuję|wynajmuje|oddam|na wynajem|wynajem",
@@ -315,7 +307,6 @@ LANGS = {
             "garage": "garaż|garaz",
         },
     ),
-    # ───────────────────────────────── Czech ───────────────────────────────────
     "cs": _f(
         rent="pronáj*|pronaj*|k pronájmu|k pronajmu|nájem*|najem*|nájemné|najemne|podnáj*|podnaj*|nabízím|nabizim|pronajmu|pronajmeme|na pronájem|volný k pronájmu",
         offer="pronajmu|pronajmeme|k pronájmu|nabízím|nabizim|nabízíme|nabizime|na pronájem|pronájem|pronajem",
@@ -350,7 +341,6 @@ LANGS = {
             "garage": "garáž|garaz",
         },
     ),
-    # ───────────────────────────────── Slovak ──────────────────────────────────
     "sk": _f(
         rent="prenáj*|prenaj*|prenajm*|ponúkam|ponukam|k prenájmu|k prenajmu|na prenájom|na prenajom|nájom*|najom*|nájmu|najmu|podnájom|podnajom|ponúkame|ponukame|prenajmem|prenajme",
         offer="ponúkam|ponukam|ponúkame|ponukame|prenajmem|prenajmeme|na prenájom|na prenajom|k prenájmu|k prenajmu|prenájom|prenajom",
@@ -385,7 +375,6 @@ LANGS = {
             "garage": "garáž|garaz",
         },
     ),
-    # ───────────────────────────────── Hungarian ───────────────────────────────
     "hu": _f(
         rent="kiadó|kiado|bérbeadás|berbeadas|bérlet|berlet|albérlet|alberlet|bérbe adó|bérelhető|berelheto|bérleti díj|berleti dij|kiadó lakás|kiadó szoba|kiadja|kiadnám",
         offer="kiadó|kiado|kiadja|kiadnám|bérbe adó|kiadom",
@@ -419,7 +408,6 @@ LANGS = {
             "garage": "garázs|garazs",
         },
     ),
-    # ───────────────────────────────── Romanian ────────────────────────────────
     "ro": _f(
         rent="de închiriat|de inchiriat|închiriez|inchiriez|închiriere|inchiriere|chirie|chiria|închiriază|inchiriaza|spre închiriere|spre inchiriere|apartament de închiriat",
         offer="de închiriat|de inchiriat|închiriez|inchiriez|ofer spre închiriere|spre închiriere|inchiriaza|închiriază",
@@ -454,7 +442,6 @@ LANGS = {
             "garage": "garaj",
         },
     ),
-    # ───────────────────────────────── Bulgarian ───────────────────────────────
     "bg": _f(
         rent="под наем|дава се под наем|давам под наем|отдава се|отдавам|наем*|за наем|даваме под наем|предлагам под наем|отдава под наем",
         offer="давам под наем|дава се под наем|под наем|отдавам|отдава се|даваме под наем|предлагам под наем",
@@ -488,7 +475,6 @@ LANGS = {
             "garage": "гараж",
         },
     ),
-    # ───────────────────── Croatian / Serbian / Bosnian / Montenegrin ──────────
     "hr": _f(
         rent="iznajmljuje se|iznajmljujem|iznajmljivanje|izdajem|izdaje se|za najam|u najam|najam|najmom|stan za najam|soba za izdavanje|izdavanje|iznajmim|iznajmljuje|izdaje|na najam|за издавање|издавање|изнајмљивање|издајем|издаје се|за изнајмљивање",
         offer="iznajmljuje se|iznajmljujem|izdajem|izdaje se|iznajmim|издајем|издаје се|изнајмљујем",
@@ -522,7 +508,6 @@ LANGS = {
             "garage": "garaža|garaza|гаража",
         },
     ),
-    # ───────────────────────────────── Slovenian ───────────────────────────────
     "sl": _f(
         rent="oddam|oddajam|oddaja se|v najem|najem|najemnina|za najem|oddam stanovanje|oddaja|najemam|v najem oddam",
         offer="oddam|oddajam|oddaja se|v najem oddam",
@@ -550,7 +535,6 @@ LANGS = {
         st_post="ulica|cesta|trg|pot",
         feat={"balcony": "balkon*|terasa|lodžija", "elevator": "dvigalo|lift", "furnished": "opremljen*", "garage": "garaža|garaza"},
     ),
-    # ───────────────────────────────── Greek ───────────────────────────────────
     "el": _f(
         rent="ενοικιάζεται|ενοικίαση|προς ενοικίαση|νοικιάζεται|νοικιάζω|ενοίκιο|ενοικιάζω|για ενοικίαση|μίσθωση|εκμίσθωση|προς μίσθωση|ενοικιάζονται",
         offer="ενοικιάζεται|νοικιάζεται|νοικιάζω|ενοικιάζω|προς ενοικίαση",
@@ -578,7 +562,6 @@ LANGS = {
         st_post="",
         feat={"balcony": "μπαλκόνι|βεράντα|ταράτσα", "elevator": "ασανσέρ", "furnished": "επιπλωμένο|επιπλωμενο", "air conditioning": "κλιματισμός|κλιματιστικό", "garage": "γκαράζ|πάρκινγκ"},
     ),
-    # ───────────────────────────────── Turkish ─────────────────────────────────
     "tr": _f(
         rent="kiralık|kiralik|kiraya|kiralanacak|kira|kiralama|kiralıyorum|kiraliyorum|kiralık daire|devren kiralık|kira bedeli|aylık kira|kiralik daire|sahibinden kiralık",
         offer="kiralıyorum|kiraliyorum|kiraya verilir|kiraya veriyorum",
@@ -605,7 +588,6 @@ LANGS = {
         st_post="sokak|sk.|sk|cadde|cd.|cd|bulvar|bulvarı|blv.|mahalle|mah.|mah|meydan|yol|yolu|apt.|apt",
         feat={"balcony": "balkon*|teras", "elevator": "asansör|asansor", "furnished": "eşyalı|esyali|mobilyalı", "air conditioning": "klima", "garage": "garaj|otopark"},
     ),
-    # ───────────────────────────────── Swedish ─────────────────────────────────
     "sv": _f(
         rent="uthyres|hyr*|hyra|att hyra|uthyrning|hyresrätt|andrahand|andrahandsuthyrning|hyr ut|hyra ut|lägenhet uthyres|rum uthyres",
         offer="uthyres|hyr ut|hyra ut|uthyrning|andrahandsuthyrning",
@@ -633,7 +615,6 @@ LANGS = {
         st_post="gatan|gata|vägen|väg|allén|torget|plan|backen|stigen|gränd|plats|leden",
         feat={"new build": "nyproduktion", "balcony": "balkong*|uteplats|terrass", "elevator": "hiss", "furnished": "möblerad*", "garage": "garage"},
     ),
-    # ───────────────────────────────── Danish ──────────────────────────────────
     "da": _f(
         rent="til leje|udlejes|udlejning|leje*|lejes|lejlighed til leje|værelse til leje|bortlejes|fremlejes|fremleje|udlejer|lejemål",
         offer="til leje|udlejes|udlejer|bortlejes|fremlejes",
@@ -660,7 +641,6 @@ LANGS = {
         st_post="gade|gaden|vej|vejen|allé|plads|pladsen|torv|torvet|stræde|strædet|boulevard|sti|stien|kaj|kajen|bro|broen|have|haven",
         feat={"balcony": "altan*|terrasse", "elevator": "elevator", "furnished": "møbleret*", "garage": "garage"},
     ),
-    # ───────────────────────────────── Norwegian ───────────────────────────────
     "no": _f(
         rent="til leie|utleie|leie*|leies|utleies|ledig for utleie|leilighet til leie|rom til leie|framleie|fremleie|utleier|leies ut|leier ut",
         offer="til leie|utleie|leies ut|leier ut|utleies",
@@ -687,7 +667,6 @@ LANGS = {
         st_post="gate|gata|veien|vei|plass|plassen|torg|torget|allé|stien|sti|bro|broen|kai|kaia|bakken|vegen|veg|gt.|gt",
         feat={"balcony": "balkong*|terrasse|veranda", "elevator": "heis", "furnished": "møblert*", "garage": "garasje"},
     ),
-    # ───────────────────────────────── Finnish ─────────────────────────────────
     "fi": _f(
         rent="vuokrattavana|vuokrataan|vuokra*|vuokralle|vuokraus|vuokraan|vuokrattavaksi|alivuokra*|vuokra-asunto|vuokrasopimus",
         offer="vuokrattavana|vuokrataan|vuokraan|vuokrattavaksi|alivuokralle",
@@ -715,7 +694,6 @@ LANGS = {
         st_post="katu|kuja|tie|polku|aukio|tori|kaari|rinne|raitti|väylä|bulevardi|esplanadi|puistikko|ranta|k.",
         feat={"balcony": "parveke*|terassi", "elevator": "hissi", "furnished": "kalustettu*", "garage": "autotalli"},
     ),
-    # ───────────────────────────────── Baltic + Estonian ───────────────────────
     "lt": _f(
         rent="nuomojam*|nuoma|nuomos|išnuomojam*|isnuomojam*|nuomoju|nuomai|nuomos kaina|butas nuomai|kambarys nuomai",
         offer="nuomojamas|nuomojama|nuomoju|išnuomojamas|isnuomojamas|nuomai",
@@ -797,7 +775,6 @@ LANGS = {
         st_post="tänav|tanav|tn|maantee|mnt|puiestee|pst|väljak|valjak|tee|allee",
         feat={"balcony": "rõdu|rodu|terrass", "elevator": "lift", "furnished": "möbleeritud|mobleeritud", "garage": "garaaž|garaaz"},
     ),
-    # ───────────────────────────────── Ukrainian ───────────────────────────────
     "uk": _f(
         rent="оренда|здам|здається|здаю|здаємо|здаеться|в оренду|в оренду|на оренду|оренд*|винайм*|здам в оренду|здається в оренду|квартира в оренду|кімната в оренду",
         offer="здам|здається|здаю|здаємо|здаеться|здам в оренду|здається в оренду|пропоную в оренду",
@@ -832,7 +809,6 @@ LANGS = {
             "garage": "гараж",
         },
     ),
-    # ───────────────────────────────── Russian ─────────────────────────────────
     "ru": _f(
         rent="аренда|сдам|сдаётся|сдается|сдаю|сдаем|сдаём|в аренду|на аренду|аренд*|сдать|сниму|сдам в аренду|сдается в аренду|квартира в аренду|комната в аренду|найм",
         offer="сдам|сдаётся|сдается|сдаю|сдаем|сдаём|сдам в аренду|сдается в аренду|предлагаю в аренду",
@@ -867,7 +843,6 @@ LANGS = {
             "garage": "гараж",
         },
     ),
-    # ───────────────────────────────── Arabic ──────────────────────────────────
     "ar": _f(
         rent="للايجار|للإيجار|ايجار|إيجار|للايجار|اجار|للأجار|يؤجر|مؤجر|تأجير|تاجير|شقة للايجار|شقة للإيجار|غرفة للايجار|للتأجير",
         offer="للايجار|للإيجار|للتأجير|مؤجر|يؤجر|اؤجر|أؤجر",
@@ -895,7 +870,6 @@ LANGS = {
         st_post="",
         feat={"balcony": "بلكونة|شرفة|تراس", "elevator": "مصعد|أسانسير|اسانسير", "furnished": "مفروش*|مؤثثة|مؤثث", "air conditioning": "تكييف|مكيف", "garage": "كراج|جراج|موقف"},
     ),
-    # ───────────────────────────────── Hebrew ──────────────────────────────────
     "he": _f(
         rent="להשכרה|השכרה|שכירות|משכיר|מושכר|להשכיר|דירה להשכרה|חדר להשכרה|שכר דירה|סאבלט|סבלט|לסבלט",
         offer="להשכרה|משכיר|להשכיר|מושכר|סבלט|לסבלט",
@@ -923,7 +897,6 @@ LANGS = {
         st_post="",
         feat={"balcony": "מרפסת|גזוזטרה|גג", "elevator": "מעלית", "furnished": "מרוהטת|מרוהט|מרוהטים|ריהוט", "air conditioning": "מזגן|מיזוג|מזגנים", "garage": "חניה|חנייה"},
     ),
-    # ───────────────────────────────── Chinese ─────────────────────────────────
     "zh": _f(
         nb=True,
         rent="出租|招租|转租|整租|合租|租金|房租|租房|出租房|有房出租|急租|短租|长租|房屋出租|出租公寓|出租单间",
@@ -952,7 +925,6 @@ LANGS = {
         st_post="路|街|大道|巷|弄|胡同|广场|里|道|桥|园|村|苑|号|栋|座|区|镇|乡|城",
         feat={"balcony": "阳台|露台", "elevator": "电梯", "furnished": "家具家电|拎包入住|精装|带家具", "air conditioning": "空调", "garage": "车位|车库"},
     ),
-    # ───────────────────────────────── Japanese ────────────────────────────────
     "ja": _f(
         nb=True,
         rent="賃貸|貸し|貸します|貸出|賃料|家賃|入居者募集|募集|転貸|サブリース|賃貸物件|賃貸マンション|賃貸アパート|貸室",
@@ -981,7 +953,6 @@ LANGS = {
         st_post="丁目|番地|番|号|区|市|町|村|通り|駅|橋|道|線",
         feat={"balcony": "バルコニー|ベランダ", "elevator": "エレベーター", "furnished": "家具付|家具家電付|家具付き", "air conditioning": "エアコン", "garage": "駐車場"},
     ),
-    # ───────────────────────────────── Korean ──────────────────────────────────
     "ko": _f(
         nb=True,
         rent="월세|전세|임대|세놓|세 놓|월세 놓|단기임대|전월세|임대합니다|임대함|월세 임대|임차|방 임대|원룸|투룸|임대 매물|룸쉐어|양도|전대",
@@ -1010,7 +981,6 @@ LANGS = {
         st_post="로|길|동|구|시|읍|면|리|번지|대로|가|역",
         feat={"balcony": "베란다|발코니", "elevator": "엘리베이터|엘베", "furnished": "풀옵션|가구 포함|풀옵|옵션", "air conditioning": "에어컨", "garage": "주차"},
     ),
-    # ───────────────────────────────── Vietnamese ──────────────────────────────
     "vi": _f(
         rent="cho thuê|cho thue|thuê|thue|cần cho thuê|can cho thue|phòng cho thuê|phong cho thue|nhà cho thuê|nha cho thue|căn hộ cho thuê|can ho cho thue|cho thuê phòng|cho thuê nhà|cho thuê căn hộ|phòng trọ|phong tro|nhà trọ",
         offer="cho thuê|cho thue|cần cho thuê|can cho thue|phòng cho thuê|phòng trọ|nhà cho thuê|căn hộ cho thuê|cho thuê phòng",
@@ -1038,7 +1008,6 @@ LANGS = {
         st_post="",
         feat={"balcony": "ban công|ban cong|sân thượng|san thuong", "elevator": "thang máy|thang may", "furnished": "nội thất|noi that|đầy đủ nội thất|full nội thất|có nội thất|đủ nội thất", "air conditioning": "điều hòa|dieu hoa|máy lạnh|may lanh", "garage": "gara|hầm để xe|chỗ để xe"},
     ),
-    # ───────────────────────────────── Indonesian ──────────────────────────────
     "id": _f(
         rent="disewakan|dikontrakkan|sewa|kontrak|dikontrakan|disewa|kost|kos|kos-kosan|kosan|rumah disewakan|apartemen disewakan|kamar disewakan|sewakan|menyewakan|kontrakan|rumah kontrakan|sewa bulanan",
         offer="disewakan|dikontrakkan|dikontrakan|menyewakan|sewakan|kontrakan|kamar kos|kost putri|kost putra",

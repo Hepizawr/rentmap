@@ -1,15 +1,9 @@
-"""Turns the language packs (langs.py) + country/currency tables into compiled regular expressions.
-
-Everything is matched on *folded* text: lower-case, accents stripped, one character in -> one
-character out, so indexes into the folded text are valid indexes into the original text.
-"""
 import re
 import unicodedata
 from functools import lru_cache
 
 from .langs import LANGS
 
-# ── country → (languages, currencies). Order matters: the first entry is the main one. ──────
 COUNTRIES = {
     "AE": ("ar,en", "AED"), "AM": ("en,ru", "AMD"), "AR": ("es", "ARS"), "AT": ("de", "EUR"),
     "AU": ("en", "AUD"), "BA": ("hr", "BAM,EUR"), "BE": ("nl,fr,de", "EUR"), "BG": ("bg", "EUR,BGN"),
@@ -32,8 +26,6 @@ COUNTRIES = {
 }
 
 # ── currencies: tokens that follow/precede an amount, and an approximate "price level" ──────
-# mult = rough local-currency units per 1 EUR of rent. It scales the plausible-rent limits and the
-# default map colour bands, so 800 means very different things in EUR, HUF and JPY.
 # A token may carry its own multiplier: "token:1000" (e.g. 万円 = 10 000 yen).
 CURRENCIES = {
     "EUR": (1, "€|eur|euro|euros|eura|euró|евро|євро|ευρώ"),
@@ -112,7 +104,6 @@ def _split(value) -> list:
 
 
 def _alt(words, nb=False) -> list:
-    """Regex alternatives for a word list. Trailing * = any ending; boundaries unless nb."""
     parts = []
     for w in words:
         stem = w.endswith("*")
@@ -129,20 +120,17 @@ def _alt(words, nb=False) -> list:
     return parts
 
 
-# Ukrainian/Russian speakers live all over Europe: their posts show up in local groups too.
 for _c in "SK CZ PL DE AT HU RO BG IT ES PT FR NL GB IE CH BE FI SE NO DK LT LV GR CY HR SI RS ME BA MK".split():
     _l, _cur = COUNTRIES[_c]
     COUNTRIES[_c] = (_l + "".join(f",{x}" for x in ("uk", "ru") if x not in _l.split(",")), _cur)
 
 
 def country_info(country: str) -> tuple:
-    """→ (language codes, currency codes) for an ISO country code ('' / unknown → all languages)."""
     langs, curs = COUNTRIES.get((country or "").upper(), ("", ""))
     return [l for l in langs.split(",") if l], [c for c in curs.split(",") if c]
 
 
 def resolve_languages(country: str, override: str = "auto") -> list:
-    """Languages to use. override: 'auto' (by country + English), 'all', or 'de,fr,en'."""
     ov = (override or "auto").strip().lower()
     if ov == "all":
         return sorted(LANGS)
@@ -153,13 +141,12 @@ def resolve_languages(country: str, override: str = "auto") -> list:
     out = [l for l in langs if l in LANGS]
     if "en" not in out:
         out.append("en")
-    if not langs:                          # unknown country → be generous
+    if not langs:
         return sorted(LANGS)
     return out
 
 
 def currency_limits(code: str) -> dict:
-    """Plausible monthly-rent range and default colour bands for a currency."""
     mult = CURRENCIES.get(code, CURRENCIES["EUR"])[0]
 
     def nice(v):
@@ -177,7 +164,6 @@ def currency_limits(code: str) -> dict:
 
 
 class _Stop(set):
-    """Set of non-street words, plus word stems (prefix match)."""
     def __init__(self, words, stems):
         super().__init__(words)
         self.stems = stems
@@ -187,7 +173,6 @@ class _Stop(set):
 
 
 class Lexicon:
-    """Compiled matchers for a set of languages and currencies."""
 
     def __init__(self, langs, currencies):
         self.langs = list(langs)
@@ -211,7 +196,7 @@ class Lexicon:
         util, incl, excl = alt("util"), alt("incl"), alt("excl")
         gap = r"\.?[^\n.;]{0,14}?"
         self.util_alt = util
-        def phrases(key):                      # multi-word entries already say everything on their own
+        def phrases(key):
             ws = [w for w in words(key) if " " in w.strip()]
             return "|".join(sorted(set(_alt(ws)), key=len, reverse=True)) or r"(?!x)x"
 
@@ -237,7 +222,6 @@ class Lexicon:
         self.st_pre = alt("st_pre")
         self.st_post = alt("st_post")
         self.has_street_words = bool(words("st_pre") or words("st_post"))
-        # room aliases ("bilocale=2")
         self.alias = {}
         for l in self.langs:
             for item in _split(LANGS[l].get("alias")):
@@ -245,7 +229,6 @@ class Lexicon:
                     k, v = item.rsplit("=", 1)
                     self.alias[fold(k.strip())] = v.strip()
         self.alias_re = re.compile("|".join(_alt(list(self.alias), False)) or r"(?!x)x") if self.alias else None
-        # features → English labels
         feats = {}
         for l in self.langs:
             for label, ws in (LANGS[l].get("feat") or {}).items():
@@ -266,7 +249,6 @@ class Lexicon:
         self.stop = _Stop(stop, tuple(stems))
         self._build_money()
 
-    # ── money ───────────────────────────────────────────────────────────────
     def _build_money(self):
         self.tok2cur = {}                              # folded token -> [(code, multiplier)]
         order = list(self.currencies) + [c for c in ("EUR", "USD", "GBP") if c not in self.currencies]
@@ -301,7 +283,6 @@ class Lexicon:
 
 
 def parse_amount(s: str) -> float:
-    """'1 200' → 1200, '1.200,50' → 1200.5, '1,200' → 1200, '1200.50' → 1200.5, '2,5' → 2.5"""
     s = s.strip().replace(" ", " ").replace(" ", " ").replace("'", " ")
     if " " in s:
         s = s.replace(" ", "")
@@ -313,9 +294,9 @@ def parse_amount(s: str) -> float:
         sep = "." if has_dot else ","
         parts = s.split(sep)
         if len(parts) > 2 or (len(parts[-1]) == 3 and 1 <= len(parts[0]) <= 3):
-            s = "".join(parts)                      # thousands separator
+            s = "".join(parts)
         else:
-            s = ".".join(parts)                     # decimal separator
+            s = ".".join(parts)
     try:
         return float(s)
     except ValueError:

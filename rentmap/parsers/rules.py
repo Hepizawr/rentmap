@@ -1,9 +1,3 @@
-"""Rule-based parser: no network, no keys. Works for any country through the language packs
-(langs.py) and currency tables (lexicon.py).
-
-parse_post(text, city, country, languages) -> dict | None   (None = not a rental offer)
-Fields: address, district, type, total, currency, price_text, available_from, note.
-"""
 import re
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -23,11 +17,7 @@ def _line(text: str, pos: int) -> str:
     return re.sub(r"\s+", " ", text[a:b if b != -1 else len(text)]).strip()[:120]
 
 
-# ── price ───────────────────────────────────────────────────────────────────────────────────
 def parse_price(text: str, lex: Lexicon):
-    """→ (total | None, currency | None, price_text | None, partial).
-    total = the full monthly amount including utilities, when it can be determined.
-    partial = True when the post says utilities are paid on top without giving the amount: total is then just the rent."""
     n = fold(text)
     fallback_cur = lex.currencies[0]
 
@@ -77,7 +67,6 @@ def parse_price(text: str, lex: Lexicon):
     ptext = _line(text, rent_pos)
     if explicit is not None:
         return explicit[0], explicit[1], ptext, False
-    # Look only near the amount (same sentence), so "sans frais d'agence" elsewhere does not matter.
     win = n[rent_pos:rent_end + 60].split("\n")[0]
     inc_near, exc_near = lex.included.search(win), lex.not_included.search(win)
     if exc_near and not inc_near:
@@ -90,12 +79,11 @@ def parse_price(text: str, lex: Lexicon):
         return rent, code, ptext, False
     if en is not None:
         return rent + en, code, ptext, False
-    if not re.search(lex.util_alt, n):             # utilities are not mentioned at all → the price is the price
+    if not re.search(lex.util_alt, n):
         return rent, code, ptext, False
-    return rent, code, ptext, True                 # rent + utilities of unknown size: show the rent, flagged
+    return rent, code, ptext, True
 
 
-# ── rooms / area / date / notes ─────────────────────────────────────────────────────────────
 ROOM_PLUS = re.compile(r"(?<![\d,.])(\d)\s*\+\s*(?:kk|1|0)(?!\d)")
 ROOM_T = re.compile(r"(?<!\w)t(\d)(?!\w)")
 AREA = re.compile(r"(?<![\d,.])(\d{2,4}(?:[.,]\d{1,2})?)\s*(?P<u>m\s*[²2]|m2|㎡|sqm|sq\.?\s*m\b|qm|кв\.?\s*м|м[²2]|平米|平方米|평|sq\.?\s*ft|ft[²2]|sqft|square\s+feet|mkv)")
@@ -107,7 +95,6 @@ def _rooms_re(lex: Lexicon):
     for l in lex.langs:
         parts += _alt(_split(LANGS[l].get("rooms")), bool(LANGS[l].get("nb")))
     alt = "|".join(sorted(set(parts), key=len, reverse=True)) or r"(?!x)x"
-    # "2-х кімнатна", "2х комнатная": an optional "x/х" may sit between the number and the word
     return re.compile(rf"(?<![\d,.])(\d(?:[,.]5)?)\s*[-\s]?\s*(?:[xх]\s*[-\s]?\s*)?(?:{alt})")
 
 
@@ -206,7 +193,6 @@ def parse_note(text: str, lex: Lexicon, currency: str = "EUR"):
     return ", ".join(dict.fromkeys(notes)) or None
 
 
-# ── address ─────────────────────────────────────────────────────────────────────────────────
 KEEP_KEYWORD = {"rue", "calle", "via", "rua", "strada", "avenue", "avenida", "boulevard", "plaza", "piazza", "viale",
                 "corso", "place", "chemin", "paseo", "carrer", "largo", "praca", "plac", "platz"}
 CONNECTORS = {"de", "la", "le", "les", "del", "della", "dei", "di", "da", "do", "dos", "das", "du", "des", "von", "van",
@@ -325,7 +311,7 @@ def _name_number(text, lex):
             continue
         if fold(toks[0].rstrip(".")) in lex.stop or not _cap(toks[0]):
             continue
-        if toks[-1].endswith("."):                  # "Street. 550 + 80" — the number starts a new sentence
+        if toks[-1].endswith("."):
             return " ".join(toks).rstrip(".")
         tail = fold(text[m.end():m.end() + 10])
         if re.match(rf"\s*(?:{lex.tok})|\s*[+=%]|\s*(?:m\s*[²2]|m2|sqm|㎡)", tail):
@@ -335,7 +321,6 @@ def _name_number(text, lex):
 
 
 def parse_address(text: str, lex: Lexicon, city: str):
-    """→ (address | None, district | None)"""
     n = fold(text)
     district = find_district(text, city)
     street = (_street_prefixed(text, n, lex) or _street_suffixed(text, n, lex) or _label_value(text, n, lex)
@@ -348,12 +333,11 @@ def parse_address(text: str, lex: Lexicon, city: str):
     return ", ".join(x for x in (street, district) if x) or None, district
 
 
-# ── entry point ─────────────────────────────────────────────────────────────────────────────
 def is_offer(text: str, lex: Lexicon) -> bool:
     n = fold(text)
     head = n[:220]
     sk, of = lex.seek.search(head), lex.offer.search(head)
-    if sk and (not of or sk.start() < of.start()):        # "Looking for ... to rent" is a seeker
+    if sk and (not of or sk.start() < of.start()):
         return False
     if lex.sale.search(n) and not lex.rent.search(n):
         return False

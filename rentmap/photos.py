@@ -28,7 +28,6 @@ def existing(post_id: str) -> list:
 
 
 def save(post_id: str, urls: list, fetch, limit: int = 10) -> list:
-    """Downloads the photos with fetch(url) -> (bytes, content_type) | None. → file names that were saved."""
     if not SAFE_ID.match(post_id or ""):
         return []
     have = existing(post_id)

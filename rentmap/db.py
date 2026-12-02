@@ -1,4 +1,3 @@
-"""SQLite: schema, migrations, simple repositories."""
 import json
 import re
 import sqlite3
@@ -46,16 +45,15 @@ CREATE TABLE IF NOT EXISTS scrape_runs (
 );
 """
 
-# Columns added after the first version (migration for older rentmap.db files)
 EXTRA_LISTING_COLUMNS = {
     "raw_text": "TEXT",
     "posted_at": "TEXT",
     "source": "TEXT DEFAULT 'import'",
-    "photos": "TEXT",                  # JSON list of file names in ~/.rentmap/photos/<post_id>/
-    "photos_more": "INTEGER DEFAULT 0", # photos that Facebook hid behind a "+N" tile
-    "viewing_at": "TEXT",              # when the viewing is booked, local time "YYYY-MM-DDTHH:MM"
-    "status_at": "TEXT",               # when the status was last changed
-    "total_partial": "INTEGER DEFAULT 0",  # 1 = "total" is only the rent; utilities are extra and their amount is not stated
+    "photos": "TEXT",
+    "photos_more": "INTEGER DEFAULT 0",
+    "viewing_at": "TEXT",
+    "status_at": "TEXT",
+    "total_partial": "INTEGER DEFAULT 0",
 }
 
 STATUSES = {"new", "favorite", "contacted", "viewing", "viewed", "contract", "rejected", "taken"}
@@ -75,7 +73,7 @@ def connect() -> sqlite3.Connection:
     if path not in _initialised:
         conn.executescript(SCHEMA)
         have = {r["name"] for r in conn.execute("PRAGMA table_info(listings)")}
-        if "total_eur" in have:                      # older databases: euro-only column
+        if "total_eur" in have:
             conn.execute("ALTER TABLE listings RENAME COLUMN total_eur TO total")
             have = {r["name"] for r in conn.execute("PRAGMA table_info(listings)")}
         if "currency" not in have:
@@ -89,7 +87,6 @@ def connect() -> sqlite3.Connection:
     return conn
 
 
-# ── settings ─────────────────────────────────────────────────────────────
 def get_settings() -> dict:
     s = dict(config.DEFAULT_SETTINGS)
     with connect() as c:
@@ -108,9 +105,7 @@ def save_settings(patch: dict) -> dict:
     return get_settings()
 
 
-# ── listings ───────────────────────────────────────────────────────────────
 def from_legacy(it: dict) -> dict:
-    """Legacy data_*.json format (addr/p/g/ll/…) → table columns."""
     pid = str(it["p"])
     ll = it.get("ll") or [None, None]
     return {
@@ -172,7 +167,6 @@ def list_listings() -> list:
 
 
 def patch_listing(post_id: str, status=None, comment=None, viewing_at=None) -> bool:
-    """viewing_at: "YYYY-MM-DDTHH:MM" to book a viewing, "" to clear it, None to leave it alone."""
     sets, vals = [], []
     if status is not None:
         if status not in STATUSES:
@@ -191,7 +185,6 @@ def patch_listing(post_id: str, status=None, comment=None, viewing_at=None) -> b
         return c.execute(f"UPDATE listings SET {', '.join(sets)} WHERE post_id=?", (*vals, post_id)).rowcount > 0
 
 
-# ── seen_posts ───────────────────────────────────────────────────────────────
 def seen_hash(post_id: str):
     with connect() as c:
         r = c.execute("SELECT text_hash FROM seen_posts WHERE post_id=?", (post_id,)).fetchone()
@@ -206,7 +199,6 @@ def mark_seen(post_id: str, text_hash: str, is_offer: bool):
                   (post_id, text_hash, int(is_offer), now()))
 
 
-# ── runs ──────────────────────────────────────────────────────────────────
 def start_run(period: str) -> int:
     with connect() as c:
         return c.execute("INSERT INTO scrape_runs(started_at,period,status) VALUES(?,?,'running')",

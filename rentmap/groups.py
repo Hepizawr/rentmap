@@ -1,4 +1,3 @@
-"""Facebook groups: link parsing and CRUD."""
 import re
 from urllib.parse import urlparse
 
@@ -12,7 +11,6 @@ class BadGroupUrl(ValueError):
 
 
 def parse_group(raw: str) -> tuple:
-    """Returns (fb_id, canonical url). Accepts a link, 'groups/xxx' or a bare number."""
     s = (raw or "").strip()
     if not s:
         raise BadGroupUrl("empty link")

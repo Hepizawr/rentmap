@@ -20,7 +20,6 @@ class Geocoder:
         self.client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
         self.min_interval, self._last = min_interval, 0.0
 
-    # ── low level ───────────────────────────────────────────────────
     def _search(self, query: str, extra: dict = None):
         key = query + ("|bb" if self.bbox and not extra else "")
         with db.connect() as c:
@@ -46,20 +45,16 @@ class Geocoder:
                       (key, json.dumps(res, ensure_ascii=False), db.now()))
         return res
 
-    # ── city ────────────────────────────────────────────────────────────
     def locate_city(self):
-        """→ ([lat,lng], [south,north,west,east]) | None. Saved to settings."""
         res = self._search(self.city, extra={"city": True})
         if not res:
             return None
-        bb = [float(x) for x in res["boundingbox"]]       # south, north, west, east
+        bb = [float(x) for x in res["boundingbox"]]
         center = [float(res["lat"]), float(res["lon"])]
         self.bbox = bb
         return center, bb
 
-    # ── address ───────────────────────────────────────────────────────────
     def locate(self, address: str, district: str = None):
-        """→ (lat, lng, approx) | None. Tries the full address → street without number → district."""
         cands = []
         if address:
             cands.append((f"{address}, {self.city}", False))
@@ -84,7 +79,6 @@ class Geocoder:
         return None
 
 
-# ── city picker (used by the welcome dialog) ────────────────────────────────────
 _NOMINATIM_BASE = "https://nominatim.openstreetmap.org"
 _pick_lock = threading.Lock()
 _pick_last = 0.0
@@ -115,7 +109,6 @@ def _pick_get(path: str, params: dict, client: httpx.Client = None):
 
 
 def search_places(q: str, client: httpx.Client = None) -> list:
-    """Cities/towns matching what the user typed. Only the typed text leaves the computer."""
     data = _pick_get("/search", {"q": q, "format": "jsonv2", "limit": 6, "addressdetails": 1,
                                  "featureType": "settlement", "accept-language": "en"}, client)
     out, seen = [], set()
@@ -129,7 +122,6 @@ def search_places(q: str, client: httpx.Client = None) -> list:
 
 
 def reverse_place(lat: float, lng: float, client: httpx.Client = None):
-    """The city around a point. Coordinates are rounded to ~1 km before they are sent."""
     data = _pick_get("/reverse", {"lat": round(lat, 2), "lon": round(lng, 2), "format": "jsonv2", "zoom": 10,
                                   "addressdetails": 1, "accept-language": "en"}, client)
     return _place(data) if data and "lat" in data else None

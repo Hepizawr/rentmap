@@ -30,7 +30,6 @@ def create_app(port: int = 8000) -> FastAPI:
                 return JSONResponse({"error": "bad origin"}, status_code=403)
         return await call_next(request)
 
-    # ── listings ───────────────────────────────────────────────────────
     @app.get("/api/listings")
     def listings():
         return db.list_listings()
@@ -60,7 +59,6 @@ def create_app(port: int = 8000) -> FastAPI:
         return Response(json.dumps(db.list_listings(), ensure_ascii=False, indent=1), media_type="application/json",
                         headers={"Content-Disposition": 'attachment; filename="rentmap-export.json"'})
 
-    # ── groups ────────────────────────────────────────────────────────────
     @app.get("/api/groups")
     def groups():
         return groups_mod.list_groups()
@@ -84,7 +82,6 @@ def create_app(port: int = 8000) -> FastAPI:
             raise HTTPException(404, "not found")
         return {"ok": True}
 
-    # ── settings ─────────────────────────────────────────────────────
     @app.get("/api/settings")
     def get_settings():
         return config.public_settings(db.get_settings())
@@ -113,10 +110,9 @@ def create_app(port: int = 8000) -> FastAPI:
         if patch.get("parser") not in (None, "rules", "llm"):
             raise HTTPException(400, "parser must be rules|llm")
         if any(k in patch and patch[k] != cur[k] for k in ("city", "country_code")):
-            patch.update(city_center=None, city_bbox=None)       # recompute the city bounds
+            patch.update(city_center=None, city_bbox=None)
         return config.public_settings(db.save_settings(patch))
 
-    # ── city picker ───────────────────────────────────────────────────
     @app.get("/api/geo/search")
     def geo_search(q: str = ""):
         q = q.strip()
@@ -155,7 +151,6 @@ def create_app(port: int = 8000) -> FastAPI:
         return config.public_settings(db.save_settings(
             {"city": city, "country_code": cc, "city_center": [lat, lng], "city_bbox": bbox}))
 
-    # ── Facebook / scraping ──────────────────────────────────────────────
     @app.post("/api/fb/login")
     def fb_login():
         try:

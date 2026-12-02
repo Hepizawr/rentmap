@@ -1,4 +1,3 @@
-"""Command line: rentmap [serve] | import FILE | scrape --days N | login | groups add URL | install-browser"""
 import argparse
 import json
 import sys
@@ -53,7 +52,7 @@ def main(argv=None) -> int:
 
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv and argv[0].startswith("-") and argv[0] not in ("-h", "--help", "--version"):
-        argv.insert(0, "serve")                  # `rentmap --port 9000` == `rentmap serve --port 9000`
+        argv.insert(0, "serve")
     a = ap.parse_args(argv)
     cmd = a.cmd or "serve"
 

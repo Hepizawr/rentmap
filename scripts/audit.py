@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Transparency audit — run it yourself:  python scripts/audit.py
-
-Prints everything in the code that could matter for trust: every place the app can talk to the
-network, every subprocess call, every use of dynamic code execution, the bundled third-party
-files and the dependency list. Exit code 1 if anything unexpected shows up.
-"""
 import hashlib
 import re
 import sys
@@ -13,7 +7,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "rentmap"
 
-# Every host the app is allowed to contact, and why. Anything else fails the audit.
 ALLOWED_HOSTS = {
     "nominatim.openstreetmap.org": "geocoding: address text + city (cached)",
     "tile.openstreetmap.org": "map tiles (what any web map does)",

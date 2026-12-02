@@ -1,5 +1,3 @@
-// status key → [label, colour]. Keep in sync with STATUSES in rentmap/db.py
-// A listing with status "New" keeps its price colour on the map; every other status has its own colour.
 const STATUS = { new:['New','var(--unk)'], favorite:['★ Favorite','#af52de'], contacted:['Contacted','#007aff'], viewing:['Viewing booked','#00b8d4'],
                  viewed:['Viewed','#5856d6'], contract:['Contract','#ff2d92'], rejected:['Rejected','#1c1c1e'], taken:['Already rented','#8e8e93'] };
 const statusColor = r => (r.status && r.status !== 'new' && STATUS[r.status]) ? STATUS[r.status][1] : color(r);
@@ -25,7 +23,6 @@ async function api(method, url, body) {
 }
 function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, ms); }
 
-// Notices stay on screen until closed (a toast vanishes before people can read it).
 function clearNotice() { const n = $('notice'); n.hidden = true; n.innerHTML = ''; clearTimeout(n._t); }
 function notice(kind, title, text, actions = []) {
   const n = $('notice'); clearTimeout(n._t);
@@ -39,7 +36,6 @@ function notice(kind, title, text, actions = []) {
 }
 const openSettingsDialog = () => $('openSettings').click();
 
-// ── map ─────────────────────────────────────────────────────────────────────
 const map = L.map('map', { zoomControl: false }).setView([30, 10], 2);
 const mobile = () => matchMedia('(max-width:800px)').matches;
 const padL = () => mobile() ? [20, 20] : [430, 30];
@@ -100,7 +96,6 @@ function galleryHtml(r) {
   return `<div class="gal">${r.photos.map((n, i) => `<img src="${photoUrl(r, n)}" data-i="${i}" loading="lazy" alt="Photo ${i + 1}">`).join('')}` +
     (r.photos_more ? `<a class="more" href="${esc(r.url)}" target="_blank" rel="noopener">+${r.photos_more} more on Facebook ↗</a>` : '') + '</div>';
 }
-// full-screen viewer
 let lb = { list: [], i: 0 };
 function lbShow() { $('lbImg').src = lb.list[lb.i]; $('lbCount').textContent = `${lb.i + 1} / ${lb.list.length}`;
   $('lbPrev').hidden = $('lbNext').hidden = lb.list.length < 2; }
@@ -113,7 +108,6 @@ document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.ke
 const fmtShort = iso => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(undefined, { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); };
 const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(undefined, { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); };
 
-// ── details panel (opens on the right when you click a listing or a pin) ───────────
 function panelHtml(r) {
   const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address + ', ' + (settings.city || ''));
   const facts = [['Type', r.type], ...(r.total_partial ? [['Price', 'rent only — utilities are extra (amount not stated)']] : []), ['Available', r.available_from || 'not specified'], ['Posted', fmtDate(r.posted_at)], ['Found', fmtDate(r.first_seen)],
@@ -216,7 +210,6 @@ function render(fit) {
 
 async function loadListings(fit) { rows = await api('GET', '/api/listings'); render(fit); }
 
-// ── settings ─────────────────────────────────────────────────────────────
 const FIELDS = ['city','country_code','languages','parser','llm_provider','llm_model','llm_base_url','llm_api_key','browser_channel','cdp_url','max_posts_per_group'];
 function fillSettings() {
   FIELDS.forEach(k => { const el = $('s_' + k); if (el && k !== 'llm_api_key') el.value = settings[k] ?? ''; });
@@ -278,7 +271,6 @@ $('gAdd').onclick = addGroup;
 $('gUrl').addEventListener('keydown', e => { if (e.key === 'Enter') addGroup(); });
 $('saveSettings').onclick = saveSettings;
 
-// ── city picker (also the first-run welcome) ───────────────────────────────
 let cityTimer = null, citySeq = 0;
 function openCity() {
   const first = !settings.city;
@@ -326,7 +318,6 @@ $('cityModal').addEventListener('mousedown', e => { if (e.target === $('cityModa
 document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !$('lb').hidden) return;
   if (!$('cityModal').hidden || !$('modal').hidden) { $('cityModal').hidden = true; $('modal').hidden = true; } else closePanel(); });
 
-// ── Facebook / jobs ────────────────────────────────────────────────────────
 async function startLogin() {
   clearNotice();
   try { await api('POST', '/api/fb/login'); $('modal').hidden = true; poll(true); notice('info', 'Opening the Facebook window…', 'Log in there (including any verification). The window closes by itself when you are in.'); }

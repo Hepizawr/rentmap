@@ -1,5 +1,3 @@
-"""Optional LLM parser: Ollama (local), Anthropic or an OpenAI-compatible API.
-Post text is sent to the chosen provider — with Ollama it stays on your computer."""
 import json
 import re
 
@@ -69,7 +67,6 @@ def _call(settings: dict, prompt: str, client: httpx.Client) -> str:
 
 
 def parse_post(text: str, city: str, settings: dict, client: httpx.Client = None):
-    """→ dict | None (None = not an offer). Raises LLMError/httpx.HTTPError on failure."""
     own = client is None
     client = client or httpx.Client(timeout=90)
     try:

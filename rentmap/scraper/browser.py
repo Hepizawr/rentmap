@@ -33,7 +33,6 @@ def _exists(path: str) -> bool:
 
 
 def detect_channel() -> "str | None":
-    """'chrome' / 'msedge' when that browser is installed, else None."""
     home = os.path.expanduser("~")
     if sys.platform == "darwin":
         apps = [("chrome", "Google Chrome.app"), ("msedge", "Microsoft Edge.app")]
@@ -53,7 +52,6 @@ def detect_channel() -> "str | None":
 
 
 def pick_channel(settings: dict) -> "str | None":
-    """The Playwright channel to launch. None = the downloaded Chromium."""
     ch = (settings.get("browser_channel") or "").strip().lower()
     if ch == "chromium":
         return None
@@ -61,7 +59,6 @@ def pick_channel(settings: dict) -> "str | None":
 
 
 def ensure_chromium(playwright, log=print):
-    """Downloads Chromium on first use if it is not installed yet."""
     from pathlib import Path
     try:
         if Path(playwright.chromium.executable_path).exists():
@@ -76,7 +73,6 @@ def ensure_chromium(playwright, log=print):
 
 @contextmanager
 def open_context(settings: dict, headless=None, log=print):
-    """Browser context with the user's session."""
     headless = settings.get("headless", False) if headless is None else headless
     with sync_playwright() as p:
         cdp = (settings.get("cdp_url") or "").strip()
@@ -91,7 +87,7 @@ def open_context(settings: dict, headless=None, log=print):
             try:
                 yield ctx
             finally:
-                browser.close()           # for CDP this only disconnects; the user's Chrome stays open
+                browser.close()
             return
         channel = pick_channel(settings)
         if not channel:
@@ -101,7 +97,6 @@ def open_context(settings: dict, headless=None, log=print):
                 str(config.profile_dir()), headless=headless, channel=channel,
                 chromium_sandbox=True,       # Playwright disables the sandbox by default, which makes Chrome show a warning bar
                 viewport={"width": 1280, "height": 900}, locale=settings.get("ui_locale") or "en-US",
-                # no "allow notifications?" bubbles — the app never needs any browser permission
                 args=["--disable-notifications", "--deny-permission-prompts"])
         except PlaywrightError as e:
             msg = str(e)
@@ -122,7 +117,6 @@ def is_logged_in(ctx) -> bool:
 
 
 def login(settings: dict, log=print, should_stop=lambda: False) -> bool:
-    """Opens a visible window and waits for the person to log in. → True on success."""
     with open_context(settings, headless=False, log=log) as ctx:
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         if not is_logged_in(ctx):
@@ -152,12 +146,10 @@ def is_logged_in_safe(ctx) -> bool:
 
 
 def logout():
-    """Deletes the local session (the browser profile)."""
     shutil.rmtree(config.profile_dir(), ignore_errors=True)
 
 
 def find_chrome():
-    """Path to an installed Chrome/Chromium, or None."""
     import os
     cands = {
         "darwin": ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -176,8 +168,6 @@ def find_chrome():
 
 
 def launch_debug_chrome(port: int = 9222):
-    """Launches Chrome with a debugging port and a separate profile (Chrome disallows the port on the default profile).
-    The user logs in to Facebook in that window once; the CDP URL is then set in Settings."""
     exe = find_chrome()
     if not exe:
         raise BrowserError("Google Chrome not found. Install Chrome or use the built-in Chromium.")

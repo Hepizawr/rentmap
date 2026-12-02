@@ -1,4 +1,3 @@
-"""Parses post timestamps shown by the Facebook UI ("2h", "Yesterday at 10:30", "12 листопада", …)."""
 import re
 from datetime import datetime, timedelta
 
@@ -31,7 +30,7 @@ _YEST = re.compile(r"(yesterday|vcera|вчора|вчера|gestern|hier|ayer|on
 _TODAY = re.compile(r"(today|dnes|сьогодні|сегодня|heute|aujourd|hoy|hoje|oggi|vandaag|dzisiaj|dzis|ma|astazi|bugun|idag|i dag|tänään|tanaan|danas|днес|danes)", re.I)
 _REL = re.compile(r"^(\d+)\s*(?:·\s*)?(?P<u>[^\W\d_]+)\.?$", re.I)
 _HM = re.compile(r"(\d{1,2}):(\d{2})")
-UNITS = [  # (prefixes, seconds); input is accent-folded first
+UNITS = [
     (("s", "sec", "sek", "с", "seg", "sn", "sekunt", "second"), 1),
     (("m", "min", "мин", "хв", "минут", "хвил", "mn", "dk", "perc", "minuut", "minuten", "minut"), 60),
     (("h", "hr", "hrs", "hour", "hod", "ч", "год", "час", "std", "stunde", "heure", "hora", "ora", "uur", "godz", "ore", "timme", "time", "tim", "tunti", "sat", "saat", "ora", "ore", "t", "u", "g"), 3600),
@@ -52,7 +51,6 @@ def _unit_seconds(u: str):
 
 
 def parse_fb_time(text: str, now: datetime = None):
-    """→ datetime | None"""
     now = now or datetime.now()
     t = _fold(re.sub(r"\s+", " ", (text or "").replace("\u00a0", " ")).strip(" ·"))
     if not t or len(t) > 40:
@@ -71,7 +69,6 @@ def parse_fb_time(text: str, now: datetime = None):
         base = now
     if base:
         return base.replace(hour=int(hm[1]), minute=int(hm[2])) if hm else base
-    # "12 November [2025] [at 10:30]", "November 12", "12. novembra", "12 листопада"
     m = re.search(r"(\d{1,2})\.?\s+([^\W\d_]+)\.?(?:\s+(\d{4}))?", t) or None
     day = mon = year = None
     if m and m[2].lower() in MONTHS:
