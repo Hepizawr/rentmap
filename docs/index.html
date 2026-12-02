@@ -31,6 +31,7 @@ h2{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em;margin:0 0 10px}.sec-l
 .step h3{margin:0 0 6px;font-size:18px}.step p{margin:0;color:var(--mut);font-size:15.5px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}
 @media(max-width:780px){.two{grid-template-columns:1fr}nav .links{display:none}}
+.two>*{min-width:0}img{max-width:100%;height:auto}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15.5px}
 th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f4f2ec;font-size:13.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}tr:last-child td{border-bottom:0}
 .yes{color:var(--ok);font-weight:650}.no{color:#b3361f;font-weight:650}
@@ -93,7 +94,7 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
       <div class="step"><h3>Paste one line</h3><p>Copy the install line above into Terminal (or PowerShell). It sets itself up and opens in your browser.</p></div>
       <div class="step"><h3>Add your groups</h3><p>Paste the links of the Facebook groups you already belong to, and your city.</p></div>
       <div class="step"><h3>Log in once</h3><p>A real browser window opens. <b>You</b> type your login there — the app never sees your password.</p></div>
-      <div class="step"><h3>Press a button</h3><p>24 hours, 3, 5 or 7 days, or any number of hours. Listings appear on the map as they are found.</p></div>
+      <div class="step"><h3>Press a button</h3><p>24 hours, 3 or 5 days, or any number of hours. Listings appear on the map as they are found.</p></div>
     </div>
     <div class="two" style="margin-top:38px">
       <div>
@@ -112,15 +113,16 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
 
   <section id="privacy">
     <h2>Where your data goes</h2>
-    <p class="sec-lead">Short answer: nowhere. Here is the complete list, including the two small exceptions.</p>
+    <p class="sec-lead">Short answer: nowhere. Here is the complete list, including the small exceptions.</p>
     <table>
       <tr><th>What</th><th>Where it goes</th></tr>
       <tr><td>Your Facebook password</td><td><span class="yes">Never stored, never seen by the app.</span> You type it into a real browser window.</td></tr>
       <tr><td>Login session, listings, notes</td><td><span class="yes">Only a folder on your computer</span> (<code>~/.rentmap</code>). Delete the folder and it’s all gone.</td></tr>
-      <tr><td>Address text + city</td><td>OpenStreetMap’s free geocoder (to find the map position). Results are cached. Nothing else is sent.</td></tr>
-      <tr><td>Map pictures</td><td>OpenStreetMap tile servers — what every web map does when you view an area.</td></tr>
+      <tr><td>Address text + city</td><td>OpenStreetMap’s free geocoder (to find the map position). Results are cached. Nothing else is sent. The first-run “Use my location” sends your position rounded to about 1&nbsp;km, only to find your city.</td></tr>
+      <tr><td>Map pictures</td><td>The tile server of the map style you choose (OpenStreetMap, Esri or OpenTopoMap) — what every web map does when you view an area.</td></tr>
+      <tr><td>Listing photos</td><td><span class="yes">Copied from Facebook to your own folder</span> while you scan, and shown only to you.</td></tr>
       <tr><td>Post text</td><td><span class="yes">Stays local</span> — unless <i>you</i> switch on the optional cloud AI parser (off by default).</td></tr>
-      <tr><td>Analytics / telemetry / ads</td><td><span class="no">None.</span> No tracking code, no accounts, no update pings.</td></tr>
+      <tr><td>Analytics / telemetry / ads</td><td><span class="no">None in the app.</span> No tracking code, no accounts, no update pings. (Only this web page counts anonymous visits, with GoatCounter: no cookies, no personal data.)</td></tr>
     </table>
   </section>
 
@@ -131,7 +133,7 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
       <div class="card">
         <h3 style="margin:0 0 8px">1 · Run the built-in audit</h3>
         <p style="margin:0 0 4px;color:var(--mut);font-size:15.5px">It lists <b>every</b> server the code can contact and fails if anything unexpected appears, or if the code uses <code>eval</code>, <code>exec</code>, <code>pickle</code>, shell commands or raw sockets.</p>
-<pre><span class="c"># inside the downloaded folder</span>
+<pre><span class="c"># in a copy of the source (git clone)</span>
 python scripts/audit.py</pre>
         <p style="margin:0;color:var(--mut);font-size:14.5px">The same check runs automatically on every change (CI), so new code can’t sneak in unnoticed.</p>
       </div>
@@ -142,25 +144,28 @@ python scripts/audit.py</pre>
 lsof -i -P -n | grep -i python
 <span class="c"># Windows (PowerShell)</span>
 Get-NetTCPConnection | Where State -eq Established</pre>
-        <p style="margin:0;color:var(--mut);font-size:14.5px">You should only see your own machine, OpenStreetMap, and Facebook (through your browser).</p>
+        <p style="margin:0;color:var(--mut);font-size:14.5px">You should only see your own machine, OpenStreetMap and the map-tile servers, and Facebook (through your browser).</p>
       </div>
     </div>
     <p style="margin:26px 0 6px"><b>What the audit prints</b> (real output from the current version):</p>
 <pre>== Outbound hosts referenced in the code ==
-  ok 127.0.0.1                        the local server
-  ok api.anthropic.com                ONLY if you enable the optional LLM parser with Anthropic
-  ok api.openai.com                   ONLY if you enable the optional LLM parser with OpenAI
-  ok nominatim.openstreetmap.org      geocoding: address text + city (cached)
-  ok tile.openstreetmap.org           map tiles (what any web map does)
-  ok www.facebook.com                 the site you scrape, in YOUR browser session
-  ok www.google.com                   a plain link in the popup (opens only when you click it)
+  ok 127.0.0.1                       the local server
+  ok api.anthropic.com               ONLY if you enable the optional LLM parser with Anthropic
+  ok api.openai.com                  ONLY if you enable the optional LLM parser with OpenAI
+  ok nominatim.openstreetmap.org     geocoding: address text + city (cached)
+  ok server.arcgisonline.com         optional map styles: Light / Dark / Satellite tiles
+  ok tile.openstreetmap.org          map tiles (what any web map does)
+  ok tile.opentopomap.org            optional map style: Terrain tiles
+  ok www.facebook.com                the site you scrape, in YOUR browser session
+  ok www.google.com                  a plain link in the popup (opens only when you click it)
+  ok www.w3.org                      SVG namespace string inside an inline icon; never fetched
 <span class="g">RESULT: OK — nothing unexpected</span></pre>
     <div class="two" style="margin-top:26px;align-items:start">
       <div class="card">
         <h3 style="margin:0 0 8px">3 · Read the three files that matter</h3>
         <ul class="checks">
           <li><code>rentmap/scraper/browser.py</code> — login &amp; browser. Only ever opens facebook.com in <i>your</i> session.</li>
-          <li><code>rentmap/geocode.py</code> — the only code that sends data out (address text, to OpenStreetMap).</li>
+          <li><code>rentmap/geocode.py</code> — the only code that sends data out (address text or the city you search, to OpenStreetMap).</li>
           <li><code>rentmap/server.py</code> — listens on <code>127.0.0.1</code> only, rejects other websites’ requests.</li>
         </ul>
       </div>

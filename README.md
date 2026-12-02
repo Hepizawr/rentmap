@@ -53,7 +53,7 @@ Click **Log in to Facebook**. A normal browser window opens on facebook.com. **T
 The first time, the app downloads its own browser (Chromium, ~150 MB). That’s normal and happens once.
 
 ### 3. Collect listings
-Press **24 h**, **3 days**, **5 days** or **7 days** — or type a number of hours and press ▶. A progress panel shows what’s happening and has a **Stop** button. When it finishes, listings appear on the map.
+Press **24 h**, **3 days** or **5 days** — or type any number of hours and press ▶. A progress panel shows what’s happening and has a **Stop** button. When it finishes, listings appear on the map.
 
 > 💡 Start with **one group** and **24 h** the first time, to see how it behaves.
 
