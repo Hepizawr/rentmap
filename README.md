@@ -1,5 +1,7 @@
 # 🗺️ rentmap — your Facebook rental groups, on a map
 
+**🌐 [Website & one-line install → boychukmk.github.io/rentmap](https://boychukmk.github.io/rentmap/)**
+
 Add the Facebook groups you follow, press **“last 24 hours”**, and rentmap collects the rental listings, reads the price and address, and pins them on a map. You can filter by price, mark favourites, and keep notes.
 
 **It all runs on your own computer.** No accounts, no cloud, no tracking, and the app never sees your Facebook password.
