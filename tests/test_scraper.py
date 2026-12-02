@@ -58,3 +58,37 @@ def test_photos_are_extracted_without_avatars_emoji_comment_pics_or_duplicates(p
     assert [u.split("?")[0].rsplit("/", 1)[1] for u in by["1000"].photos] == ["a1.jpg", "a2.jpg"]
     assert by["1000"].photos_more == 3
     assert by["1001"].photos == [] and by["1001"].photos_more == 0
+
+
+def test_popups_are_closed_and_unexpected_pages_are_reported(page, tmp_path):
+    f = tmp_path / "popup.html"
+    f.write_text("""<html><body><div role="feed"><div role="article"><a href="https://www.facebook.com/groups/1/posts/77/">1m</a>
+      <div data-ad-comet-preview="message">Na prenájom 1-izb byt, Lipová 5. 500 € s energiami.</div></div></div>
+      <div role="dialog" id="d" style="position:fixed;inset:0;background:#fff"><div aria-label="Close" role="button" onclick="document.getElementById('d').remove()">x</div>
+      Turn on notifications?</div></body></html>""")
+    posts = scrape_group(page, f.as_uri(), datetime.now() - timedelta(hours=1), default_group="1", pause=(0.05, 0.1),
+                         sleep=lambda a, b: page.wait_for_timeout(100), max_idle=1)
+    assert [p.post_id for p in posts] == ["77"] and page.query_selector("#d") is None
+    from rentmap.scraper.group import ScrapeError
+    from unittest.mock import patch
+    with patch("rentmap.scraper.group.urlparse", lambda u: type("U", (), {"scheme": "https", "hostname": "evil.example", "netloc": "evil.example", "path": "/"})()):
+        with pytest.raises(ScrapeError, match="unexpected page"):
+            scrape_group(page, f.as_uri(), datetime.now(), sleep=lambda a, b: None)
+
+
+def test_feed_is_switched_to_new_posts_and_order_is_checked(page, tmp_path):
+    from rentmap.scraper.group import ensure_new_posts_sort, looks_sorted
+    f = tmp_path / "sort.html"
+    f.write_text("""<html><body><div role="button" id="b" onclick="m.hidden=false">Most relevant</div>
+      <div id="m" hidden><div role="menuitem" onclick="b.textContent='New posts';m.hidden=true">New posts</div>
+      <div role="menuitem">Top posts</div></div></body></html>""")
+    page.goto(f.as_uri())
+    assert ensure_new_posts_sort(page, lambda *a, **k: None) == "switched"
+    assert page.inner_text("#b") == "New posts"
+    assert ensure_new_posts_sort(page, lambda *a, **k: None) == "new"          # already sorted: nothing is clicked
+    page.goto("about:blank")
+    assert ensure_new_posts_sort(page, lambda *a, **k: None) == "unknown"
+    now = datetime(2026, 12, 2, 12, 0)
+    desc = [now - timedelta(hours=h) for h in range(10)]
+    assert looks_sorted(desc) and looks_sorted([now - timedelta(days=30)] + desc)   # an old pinned post on top is fine
+    assert not looks_sorted(list(reversed(desc))) and not looks_sorted([desc[i] for i in (0, 5, 1, 6, 2, 7, 3, 8, 4, 9)])

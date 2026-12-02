@@ -90,6 +90,13 @@ def run_scrape(job: Job, hours: float):
                 db.save_settings({"fb_logged_in": False})
                 raise LoginRequired("You are not logged in to Facebook — click \"Log in to Facebook\".")
             page = ctx.new_page()
+            if not (settings.get("cdp_url") or "").strip():       # our own profile only — never touch tabs of your own Chrome
+                for other in list(ctx.pages):
+                    if other is not page:
+                        try:
+                            other.close()
+                        except Exception:
+                            pass
             for n, g in enumerate(groups, 1):
                 if job.should_stop:
                     break
