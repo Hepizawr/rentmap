@@ -1,0 +1,57 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from rentmap import db
+from rentmap.server import create_app
+
+
+@pytest.fixture
+def c():
+    return TestClient(create_app(8000), base_url="http://127.0.0.1:8000")
+
+
+def test_index_and_static(c):
+    assert c.get("/").status_code == 200 and "Rental map" in c.get("/").text
+    assert c.get("/static/app.js").status_code == 200
+
+
+def test_rejects_foreign_host_and_origin(c):
+    assert c.get("/api/listings", headers={"host": "evil.com"}).status_code == 403
+    r = c.post("/api/groups", json={"url": "123456789"}, headers={"origin": "https://evil.com"})
+    assert r.status_code == 403
+    assert c.post("/api/groups", json={"url": "123456789"}, headers={"origin": "http://127.0.0.1:8000"}).status_code == 200
+
+
+def test_groups_api(c):
+    assert c.post("/api/groups", json={"url": "https://example.com/x"}).status_code == 400
+    g = c.post("/api/groups", json={"url": "https://facebook.com/groups/777777", "name": "N"}).json()
+    assert c.patch(f"/api/groups/{g['id']}", json={"enabled": False}).status_code == 200
+    assert c.get("/api/groups").json()[0]["enabled"] == 0
+    assert c.delete(f"/api/groups/{g['id']}").status_code == 200
+    assert c.delete(f"/api/groups/{g['id']}").status_code == 404
+
+
+def test_settings_hide_secret_and_reset_geo_on_city_change(c):
+    db.save_settings({"city_center": [1, 2], "city_bbox": [1, 2, 3, 4]})
+    s = c.put("/api/settings", json={"llm_api_key": "sk-secret", "parser": "llm", "city": "Košice",
+                                     "fb_logged_in": True, "city_center": [9, 9]}).json()
+    assert "llm_api_key" not in s and s["llm_api_key_set"] is True
+    assert s["city"] == "Košice" and s["city_center"] is None and s["fb_logged_in"] is False   # internal fields cannot be changed from outside
+    assert c.put("/api/settings", json={"llm_api_key": ""}).json()["llm_api_key_set"] is True   # empty = leave unchanged
+    assert c.put("/api/settings", json={"parser": "evil"}).status_code == 400
+
+
+def test_import_and_patch_listing(c):
+    r = c.post("/api/import", json=[{"addr": "A", "p": "1", "g": "2", "total": 700, "ll": [48.1, 17.1]}]).json()
+    assert r == {"added": 1, "updated": 0}
+    assert c.post("/api/listings/1", json={"status": "favorite", "comment": "x"}).status_code == 200
+    assert c.post("/api/listings/1", json={"status": "zzz"}).status_code == 400
+    assert c.post("/api/listings/404", json={"status": "new"}).status_code == 404
+    assert c.get("/api/listings").json()[0]["status"] == "favorite"
+    assert c.post("/api/import", json=[{"nope": 1}]).status_code == 400
+
+
+def test_scrape_validation_and_idle_job(c):
+    assert c.get("/api/job").json()["status"] in ("idle", "done", "error", "stopped")
+    assert c.post("/api/scrape", json={"hours": 0}).status_code == 400
+    assert c.post("/api/scrape", json={"hours": 99999}).status_code == 400

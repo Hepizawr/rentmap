@@ -1,0 +1,137 @@
+"""Full cycle: groups → scraping → parsing → geocoding → database."""
+from datetime import datetime, timedelta
+
+from . import db, groups as groups_mod
+from .geocode import Geocoder
+from .jobs import Job
+from .parsers import parse
+from .scraper import browser
+from .scraper.extract import RawPost
+from .scraper.group import LoginRequired, ScrapeError, scrape_group
+
+NO_ADDRESS = "(address not given)"
+
+
+def make_geocoder(settings: dict, log=print) -> Geocoder:
+    g = Geocoder(settings["city"], settings["country_code"], settings.get("city_bbox"))
+    if not settings.get("city_bbox"):
+        try:
+            found = g.locate_city()
+        except Exception as e:
+            log(f"Could not determine the city bounds: {e}")
+            found = None
+        if found:
+            db.save_settings({"city_center": found[0], "city_bbox": found[1]})
+    return g
+
+
+def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print) -> dict:
+    """Parses, geocodes and stores. → {'offers','skipped','unchanged','added','updated'}"""
+    st = dict(offers=0, skipped=0, unchanged=0, added=0, updated=0)
+    rows = []
+    for rp in raw:
+        if not rp.text:
+            continue
+        if db.seen_hash(rp.post_id) == rp.text_hash:
+            st["unchanged"] += 1
+            continue
+        parsed = parse(rp.text, settings)
+        db.mark_seen(rp.post_id, rp.text_hash, parsed is not None)
+        if parsed is None:
+            st["skipped"] += 1
+            continue
+        st["offers"] += 1
+        lat = lng = None
+        approx = 1
+        if parsed.get("address") or parsed.get("district"):
+            if (loc := geocoder.locate(parsed.get("address"), parsed.get("district"))):
+                lat, lng, approx = loc[0], loc[1], int(loc[2])
+        rows.append({
+            "post_id": rp.post_id, "group_id": rp.group_id, "url": rp.url,
+            "address": parsed.get("address") or parsed.get("district") or NO_ADDRESS,
+            "type": parsed.get("type"), "total": parsed.get("total"), "currency": parsed.get("currency"),
+            "price_text": parsed.get("price_text"), "available_from": parsed.get("available_from"),
+            "note": parsed.get("note"), "lat": lat, "lng": lng, "approx": approx,
+            "raw_text": rp.text, "posted_at": rp.posted_at.isoformat(timespec="minutes") if rp.posted_at else None,
+            "source": "facebook",
+        })
+    st["added"], st["updated"] = db.upsert_listings(rows)
+    return st
+
+
+def run_login(job: Job):
+    settings = db.get_settings()
+    ok = browser.login(settings, job.log, lambda: job.should_stop)
+    db.save_settings({"fb_logged_in": ok})
+    job.stats["logged_in"] = ok
+    job.log("Logged in; the session is saved on this computer." if ok else "Not logged in.",
+            "info" if ok else "warn")
+
+
+def run_scrape(job: Job, hours: float):
+    settings = db.get_settings()
+    groups = groups_mod.list_groups(only_enabled=True)
+    if not groups:
+        raise ScrapeError("Add at least one group in Settings.")
+    cutoff = datetime.now() - timedelta(hours=hours)
+    period = f"{hours:g}h"
+    job.log(f"Collecting posts from the last {hours:g} h across {len(groups)} group(s)")
+    geocoder = make_geocoder(settings, job.log)
+    run_id = db.start_run(period)
+    tot = dict(found=0, added=0, updated=0, skipped=0)
+    status, err = "done", None
+    try:
+        with browser.open_context(settings, log=job.log) as ctx:
+            if not browser.is_logged_in(ctx):
+                db.save_settings({"fb_logged_in": False})
+                raise LoginRequired("You are not logged in to Facebook — click \"Log in to Facebook\".")
+            page = ctx.new_page()
+            for n, g in enumerate(groups, 1):
+                if job.should_stop:
+                    break
+                label = g["name"] or g["fb_id"]
+                job.log(f"[{n}/{len(groups)}] Group {label}")
+                try:
+                    raw = scrape_group(
+                        page, _chrono(g["url"]), cutoff, default_group=g["fb_id"],
+                        max_posts=int(settings["max_posts_per_group"]),
+                        pause=(settings["scroll_pause_min"], settings["scroll_pause_max"]),
+                        old_streak_stop=int(settings["old_streak_stop"]),
+                        should_stop=lambda: job.should_stop, log=job.log)
+                except LoginRequired:
+                    db.save_settings({"fb_logged_in": False})
+                    raise
+                except ScrapeError as e:
+                    job.log(f"  ⚠ {e}", "warn")
+                    continue
+                st = process_posts(raw, settings, geocoder, job.log)
+                try:
+                    title = page.title().split("|")[0].strip()
+                except Exception:
+                    title = ""
+                groups_mod.touch_scraped(g["id"], db.now(), title if title.lower() != "facebook" else "")
+                tot["found"] += len(raw)
+                for k in ("added", "updated", "skipped"):
+                    tot[k] += st[k]
+                job.stats.update(tot)
+                job.log(f"  posts: {len(raw)}, listings: {st['offers']} (new {st['added']}, updated "
+                        f"{st['updated']}), not rentals: {st['skipped']}, unchanged: {st['unchanged']}")
+                if n < len(groups) and not job.should_stop:
+                    job.stop_event.wait(_between_groups(settings))
+    except Exception as e:
+        status, err = "error", str(e)
+        raise
+    finally:
+        db.finish_run(run_id, "stopped" if job.should_stop and status == "done" else status,
+                      tot["found"], tot["added"], tot["updated"], err)
+    job.log(f"Done: {tot['added']} new, {tot['updated']} updated.")
+
+
+def _chrono(url: str) -> str:
+    from .scraper.group import chronological
+    return chronological(url)
+
+
+def _between_groups(settings: dict) -> float:
+    import random
+    return random.uniform(settings["group_pause_min"], settings["group_pause_max"])

@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Prenájom Bratislava | Facebook</title>
+<style>body{font:14px sans-serif} article{border:1px solid #ccc;margin:12px;padding:10px;min-height:260px}</style></head>
+<body><div role="feed" id="feed"></div>
+<script>
+// Facebook imitation: posts load while scrolling, timestamps are relative, long texts are collapsed behind "See more".
+const posts = [
+  ["30m", "Na prenájom 2-izbový byt, Staré Mesto\n📍 Tallerova 5\nCena: 850 € + energie 150 €\nVoľný od 1.12.2026", false],
+  ["2h", "Hľadám 1-izb byt do 600 € v Petržalke, ďakujem", false],
+  ["5h", "Prenajmem garsónku 25 m2, Ružinov, Záhradnícka 3. 550 + 80 energie = 630 €. Ihneď.", true],
+  ["Yesterday at 10:30", "Predám 3-izb byt Dúbravka, 180000 €", false],
+  ["3d", "Starý prenájom 2-izb Karlova Ves, Donnerova 10, 700 € vrátane energií", false],
+  ["4d", "Starý prenájom 1-izb Rača, Alstrova 2, 600 € vrátane energií", false],
+  ["5d", "Starý prenájom Lamač, Bory 1, 800 € s energiami", false],
+  ["6d", "Starý prenájom Jarovce 5, 700 € s energiami", false],
+  ["7d", "Starý prenájom Rusovce 5, 700 € s energiami", false],
+  ["8d", "Starý prenájom Čunovo 5, 700 € s energiami", false],
+];
+let shown = 0;
+function add(n) {
+  const feed = document.getElementById('feed');
+  for (let k = 0; k < n && shown < posts.length; k++, shown++) {
+    const [t, text, collapsed] = posts[shown], id = 1000 + shown;
+    const a = document.createElement('div'); a.setAttribute('role', 'article'); a.style.cssText = 'border:1px solid #ccc;margin:12px;padding:10px;min-height:300px';
+    const body = collapsed ? text.slice(0, 20) + '… ' : text;
+    a.innerHTML = `<div><a href="https://www.facebook.com/groups/555111/posts/${id}/?__cft__=x">${t}</a></div>
+      <div data-ad-comet-preview="message"><div class="msg">${body.replace(/\n/g, '<br>')}</div>
+        ${collapsed ? '<div role="button" tabindex="0" class="more">See more</div>' : ''}</div>
+      <div>Like</div><div>Comment</div>
+      <div role="article"><a href="https://www.facebook.com/groups/555111/posts/${id}/?comment_id=9">1m</a> comment: ahoj 100 €</div>`;
+    if (collapsed) a.querySelector('.more').onclick = e => { a.querySelector('.msg').innerHTML = text.replace(/\n/g, '<br>'); e.target.remove(); };
+    feed.appendChild(a);
+  }
+}
+add(3);
+window.addEventListener('scroll', () => { if (innerHeight + scrollY > document.body.scrollHeight - 400) add(2); });
+</script></body></html>

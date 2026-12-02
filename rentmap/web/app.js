@@ -1,0 +1,214 @@
+const STATUS_LABEL = { new:'new', favorite:'★ favorite', contacted:'contacted', rejected:'rejected' };
+const $ = id => document.getElementById(id);
+let rows = [], markers = {}, selected = null, settings = {}, pollTimer = null, jobNext = 0, lastJobId = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SYMBOL = { EUR:'€', USD:'$', GBP:'£', JPY:'¥', CNY:'¥', KRW:'₩', INR:'₹', RUB:'₽', UAH:'₴', TRY:'₺', ILS:'₪', VND:'₫', THB:'฿' };
+const sym = c => SYMBOL[c] || c || '€';
+const lim = () => (settings.detected && settings.detected.limits) || { code:'EUR', low:800, high:1000, slider_max:2500 };
+const num = n => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
+const money = (n, c) => ['$','£','¥','₩','₹'].includes(sym(c)) ? sym(c) + num(n) : num(n) + ' ' + sym(c);
+const color = r => r.total == null ? 'var(--unk)' : r.total <= lim().low ? 'var(--cheap)' : r.total <= lim().high ? 'var(--mid)' : 'var(--high)';
+const priceLabel = r => r.total == null ? '? ' + sym(r.currency) : money(r.total, r.currency);
+const isNew = r => (Date.now() - new Date(r.first_seen)) < 36 * 3600 * 1000;
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : (data.error || r.statusText));
+  return data;
+}
+function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, ms); }
+
+// ── map ─────────────────────────────────────────────────────────────────────
+const map = L.map('map').setView([48.148, 17.11], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+const legend = L.control({ position: 'bottomright' });
+const buildLegend = () => { const d = L.DomUtil.create('div', 'legend');
+  const l = lim(), c = l.code;
+  d.innerHTML = `<i style="background:var(--cheap)"></i>up to ${money(l.low, c)}<br><i style="background:var(--mid)"></i>${num(l.low)}–${money(l.high, c)}<br>` +
+    `<i style="background:var(--high)"></i>over ${money(l.high, c)}<br>` + '<i style="background:var(--unk)"></i>price unknown<br>' +
+    '<span style="border:1.5px dashed #888;padding:0 4px;border-radius:6px">dashed</span> — approximate location'; return d; };
+legend.onAdd = buildLegend; legend.addTo(map);
+
+function visible(r) {
+  const max = +$('max').value, st = $('status').value, q = $('q').value.trim().toLowerCase();
+  if (r.total == null ? !$('unk').checked : r.total > max) return false;
+  if (st === 'active' && r.status === 'rejected') return false;
+  if (!['active','all'].includes(st) && r.status !== st) return false;
+  if (q && !(`${r.address} ${r.type} ${r.note} ${r.price_text}`.toLowerCase().includes(q))) return false;
+  return true;
+}
+
+function popupHtml(r) {
+  const city = settings.city || '';
+  const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address + ', ' + city);
+  const btn = s => `<button data-s="${s}" class="${r.status===s?'on':''}">${STATUS_LABEL[s]}</button>`;
+  return `<div class="pop" data-id="${esc(r.post_id)}">
+    <h3>${esc(r.address)}</h3>
+    <p><b>${esc(r.type || '')}</b></p>
+    <p>💶 ${esc(r.price_text || priceLabel(r))}</p>
+    <p>📅 Available: ${esc(r.available_from || 'not specified')}</p>
+    ${r.note ? `<p style="color:#6b6a65">${esc(r.note)}</p>` : ''}
+    ${r.approx ? '<p style="color:#c98a12">Approximate location</p>' : ''}
+    <p class="links"><a href="${esc(r.url)}" target="_blank" rel="noopener">Facebook post ↗</a>
+       <a href="${esc(gmaps)}" target="_blank" rel="noopener">Google Maps ↗</a></p>
+    <div class="st">${['favorite','contacted','rejected','new'].map(btn).join('')}</div>
+    <textarea placeholder="My comment…">${esc(r.comment || '')}</textarea>
+  </div>`;
+}
+
+async function save(id, patch) {
+  await api('POST', '/api/listings/' + encodeURIComponent(id), patch);
+  Object.assign(rows.find(r => r.post_id === id), patch);
+  render(false);
+}
+map.on('popupopen', e => {
+  const el = e.popup.getElement().querySelector('.pop'); if (!el) return;
+  const id = el.dataset.id;
+  el.querySelectorAll('.st button').forEach(b => b.onclick = () => { save(id, { status: b.dataset.s }); map.closePopup(); });
+  el.querySelector('textarea').onchange = ev => save(id, { comment: ev.target.value });
+});
+
+function select(id, fly) {
+  selected = id;
+  document.querySelectorAll('.item').forEach(n => n.classList.toggle('active', n.dataset.id === id));
+  const m = markers[id];
+  if (m) { if (fly) map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 15), { duration: .5 }); m.openPopup(); }
+}
+
+function render(fit) {
+  $('maxv').textContent = money(+$('max').value, lim().code);
+  Object.values(markers).forEach(m => m.remove()); markers = {};
+  const vis = rows.filter(visible).sort((a, b) => (a.total ?? 1e12) - (b.total ?? 1e12));
+  const list = $('list'); list.innerHTML = '';
+  for (const r of vis) {
+    if (r.lat != null) {
+      const icon = L.divIcon({ className: 'pin', html: `<span class="${r.approx ? 'approx' : ''}" style="background:${color(r)}">${priceLabel(r)}</span>` });
+      markers[r.post_id] = L.marker([r.lat, r.lng], { icon }).addTo(map).bindPopup(popupHtml(r), { maxWidth: 300 })
+        .on('click', () => select(r.post_id, false));
+    }
+    const d = document.createElement('div');
+    d.className = 'item' + (r.status === 'rejected' ? ' rejected' : '') + (r.post_id === selected ? ' active' : '');
+    d.dataset.id = r.post_id;
+    const badges = (isNew(r) ? '<span class="badge new1">new</span>' : '') +
+      (r.status === 'favorite' ? '<span class="badge fav">★</span>' : '') +
+      (r.status === 'contacted' ? '<span class="badge con">contacted</span>' : '') +
+      (r.lat == null ? '<span class="badge noloc" title="The location could not be determined">no pin</span>' : '');
+    d.innerHTML = `<div class="top"><span>${esc(r.address)}${badges}</span><span class="price" style="color:${color(r)}">${priceLabel(r)}</span></div>
+      <div class="meta">${esc(r.type || '')} · available: ${esc(r.available_from || '?')}</div>`;
+    d.onclick = () => r.lat != null ? select(r.post_id, true) : window.open(r.url, '_blank', 'noopener');
+    list.appendChild(d);
+  }
+  $('count').textContent = rows.length ? `Showing ${vis.length} of ${rows.length}` : 'Nothing here yet — add groups in Settings and press a period button.';
+  if (fit && Object.keys(markers).length) map.fitBounds(L.featureGroup(Object.values(markers)).getBounds().pad(0.1));
+}
+['max','status','unk','q'].forEach(id => $(id).addEventListener('input', () => render(false)));
+
+async function loadListings(fit) { rows = await api('GET', '/api/listings'); render(fit); }
+
+// ── settings ─────────────────────────────────────────────────────────────
+const FIELDS = ['city','country_code','languages','parser','llm_provider','llm_model','llm_base_url','llm_api_key','browser_channel','cdp_url','max_posts_per_group'];
+function fillSettings() {
+  FIELDS.forEach(k => { const el = $('s_' + k); if (el && k !== 'llm_api_key') el.value = settings[k] ?? ''; });
+  $('s_headless').checked = !!settings.headless;
+  $('s_llm_api_key').value = ''; $('s_llm_api_key').placeholder = settings.llm_api_key_set ? '•••• saved (leave empty to keep)' : '';
+  const d = settings.detected || {};
+  $('detectedHint').textContent = 'Recognised languages: ' + (d.languages || []).join(', ') + ' · currency: ' + (d.currency || '') + '. Use "auto", "all" or a list like "de,fr,en".';
+  $('llmBox').hidden = $('s_parser').value !== 'llm';
+}
+function applySettingsToUi() {
+  const L_ = lim(), sl = $('max');
+  if (sl.dataset.cur !== L_.code) {                      // price scale follows the country's currency
+    sl.min = Math.round(L_.low / 2); sl.max = L_.slider_max; sl.step = Math.max(1, Math.round(L_.low / 80));
+    sl.value = Math.round(L_.high * 1.2); sl.dataset.cur = L_.code;
+    const lg = document.querySelector('.legend'); if (lg) lg.innerHTML = buildLegend().innerHTML;
+  }
+  $('title').textContent = 'Rentals — ' + (settings.city || '');
+  document.title = 'Rentals — ' + (settings.city || '');
+  const usingCdp = !!settings.cdp_url, on = settings.fb_logged_in || usingCdp;
+  $('fbDot').className = 'dot ' + (on ? 'on' : 'off');
+  $('fbText').textContent = usingCdp ? 'Facebook: your Chrome (CDP)' : settings.fb_logged_in ? 'Facebook: logged in' : 'Facebook: not logged in';
+  $('loginBtn').hidden = on;
+  if (settings.city_center && !rows.some(r => r.lat != null)) map.setView(settings.city_center, 12);
+}
+async function loadSettings() { settings = await api('GET', '/api/settings'); applySettingsToUi(); }
+
+async function saveSettings() {
+  const body = { headless: $('s_headless').checked };
+  FIELDS.forEach(k => { const v = $('s_' + k).value; if (k !== 'llm_api_key' || v) body[k] = v; });
+  try { settings = await api('PUT', '/api/settings', body); } catch (e) { return toast('Error: ' + e.message); }
+  applySettingsToUi(); $('modal').hidden = true; toast('Saved'); render(false);
+}
+
+async function loadGroups() {
+  const gs = await api('GET', '/api/groups'), ul = $('groupList'); ul.innerHTML = '';
+  if (!gs.length) ul.innerHTML = '<li><span class="nm hint">No groups yet</span></li>';
+  for (const g of gs) {
+    const li = document.createElement('li');
+    li.innerHTML = `<input type="checkbox" ${g.enabled ? 'checked' : ''} style="width:auto" title="Scrape this group">
+      <span class="nm"><b>${esc(g.name || g.fb_id)}</b> <small>${esc(g.fb_id)}${g.last_scraped ? ' · ' + esc(g.last_scraped.replace('T',' ')) : ''}</small></span>
+      <a href="${esc(g.url)}" target="_blank" rel="noopener">↗</a><button class="link" style="color:var(--bad)">remove</button>`;
+    li.querySelector('input').onchange = e => api('PATCH', '/api/groups/' + g.id, { enabled: e.target.checked });
+    li.querySelector('button').onclick = async () => { await api('DELETE', '/api/groups/' + g.id); loadGroups(); };
+    ul.appendChild(li);
+  }
+}
+async function addGroup() {
+  $('gErr').textContent = '';
+  try { await api('POST', '/api/groups', { url: $('gUrl').value, name: $('gName').value }); $('gUrl').value = $('gName').value = ''; loadGroups(); }
+  catch (e) { $('gErr').textContent = e.message; }
+}
+
+$('openSettings').onclick = () => { fillSettings(); loadGroups(); $('modal').hidden = false; };
+$('closeSettings').onclick = () => $('modal').hidden = true;
+$('modal').addEventListener('mousedown', e => { if (e.target === $('modal')) $('modal').hidden = true; });
+$('s_parser').onchange = () => $('llmBox').hidden = $('s_parser').value !== 'llm';
+$('gAdd').onclick = addGroup;
+$('gUrl').addEventListener('keydown', e => { if (e.key === 'Enter') addGroup(); });
+$('saveSettings').onclick = saveSettings;
+
+// ── Facebook / jobs ────────────────────────────────────────────────────────
+async function startLogin() {
+  try { await api('POST', '/api/fb/login'); $('modal').hidden = true; poll(true); toast('Opening the Facebook window…'); }
+  catch (e) { toast(e.message); }
+}
+$('loginBtn').onclick = $('loginBtn2').onclick = startLogin;
+$('logoutBtn').onclick = async () => {
+  if (!confirm('Delete the saved Facebook session from this computer?')) return;
+  try { await api('POST', '/api/fb/logout'); await loadSettings(); toast('Session deleted'); } catch (e) { toast(e.message); }
+};
+
+async function startScrape(hours) {
+  if (!settings.fb_logged_in && !settings.cdp_url) return toast('Log in to Facebook first (the "Log in" button).');
+  try { await api('POST', '/api/scrape', { hours }); poll(true); } catch (e) { toast(e.message); }
+}
+document.querySelectorAll('.periods button[data-h]').forEach(b => b.onclick = () => startScrape(+b.dataset.h));
+$('customGo').onclick = () => { const h = +$('customH').value; if (h > 0) startScrape(h); else toast('Enter a number of hours'); };
+$('stopBtn').onclick = () => api('POST', '/api/job/stop');
+
+function setBusy(busy) {
+  document.querySelectorAll('.periods button, #loginBtn, #loginBtn2').forEach(b => b.disabled = busy);
+}
+async function poll(reset) {
+  clearTimeout(pollTimer);
+  if (reset) { jobNext = 0; lastJobId = null; $('joblog').innerHTML = ''; }
+  let j;
+  try { j = await api('GET', '/api/job?since=' + jobNext); } catch { pollTimer = setTimeout(poll, 3000); return; }
+  if (j.status === 'idle') { setBusy(false); return; }
+  if (j.id !== lastJobId) { lastJobId = j.id; jobNext = 0; $('joblog').innerHTML = ''; j = await api('GET', '/api/job?since=0'); }
+  $('jobbox').hidden = false;
+  $('jobTitle').textContent = ({ scrape:'Scraping', login:'Facebook login' }[j.kind] || j.kind) + ' — ' +
+    ({ running:'running…', done:'done', error:'error', stopped:'stopped' }[j.status]);
+  const log = $('joblog');
+  for (const e of j.events) { const d = document.createElement('div'); d.className = e.level; d.textContent = `${e.t}  ${e.msg}`; log.appendChild(d); }
+  if (j.events.length) log.scrollTop = log.scrollHeight;
+  jobNext = j.next;
+  const running = j.status === 'running';
+  setBusy(running); $('stopBtn').hidden = !running;
+  if (running) { pollTimer = setTimeout(poll, 1000); return; }
+  await loadSettings(); await loadListings(true);
+  if (j.kind === 'scrape' && j.status === 'done') toast(`Done: ${j.stats.added ?? 0} new, ${j.stats.updated ?? 0} updated`);
+}
+
+(async () => { await loadSettings(); await loadListings(true); poll(true); })();

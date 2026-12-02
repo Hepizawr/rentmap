@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rentmap — a private rental map built from your Facebook groups</title>
+<meta name="description" content="Open-source tool that turns Facebook rental groups into a map. Runs entirely on your computer. No accounts, no servers, no tracking.">
+<style>
+:root{--bg:#fbfaf7;--ink:#1b1b19;--mut:#66655f;--line:#e6e4dd;--card:#fff;--acc:#2b5fc4;--acc2:#1f4aa3;--ok:#2f8f5b;--warn:#a86a00;--code:#16181d}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--acc)}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+nav b{font-size:18px;letter-spacing:-.01em}nav .links a{margin-left:20px;text-decoration:none;color:var(--mut);font-size:15px}nav .links a:hover{color:var(--ink)}
+.hero{padding:44px 0 28px;text-align:center}
+.pill{display:inline-block;background:#eaf0fb;color:var(--acc2);font-size:13.5px;font-weight:600;padding:4px 12px;border-radius:99px;margin-bottom:18px}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.08;letter-spacing:-.025em;margin:0 0 18px}
+.lead{font-size:clamp(18px,2.2vw,21px);color:var(--mut);max-width:700px;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:13px 24px;border-radius:10px;font-weight:650;text-decoration:none;font-size:17px;border:1px solid var(--line);color:var(--ink);background:#fff}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}.btn.p:hover{background:var(--acc2)}.btn:hover{border-color:#bbb}
+.sub{color:var(--mut);font-size:14px;margin-top:12px}
+.shot{margin:34px auto 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(20,30,60,.14);max-width:960px;background:#fff}
+.shot img{display:block;width:100%;height:auto}.cap{font-size:13.5px;color:var(--mut);text-align:center;margin:10px 0 0}
+section{padding:60px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em;margin:0 0 10px}.sec-lead{color:var(--mut);max-width:680px;margin:0 0 30px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;position:relative}
+.step:before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;margin-bottom:10px}
+.step h3{margin:0 0 6px;font-size:18px}.step p{margin:0;color:var(--mut);font-size:15.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}
+@media(max-width:780px){.two{grid-template-columns:1fr}nav .links{display:none}}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15.5px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f4f2ec;font-size:13.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}tr:last-child td{border-bottom:0}
+.yes{color:var(--ok);font-weight:650}.no{color:#b3361f;font-weight:650}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.checks{list-style:none;padding:0;margin:0}.checks li{padding:7px 0 7px 30px;position:relative}.checks li:before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:800}
+.checks.x li:before{content:"✗";color:#b3361f}
+pre{background:var(--code);color:#e8e8e3;padding:16px 18px;border-radius:12px;overflow:auto;font-size:13.5px;line-height:1.55;margin:12px 0}
+pre .c{color:#8b93a1}pre .g{color:#7ee0a3}
+.note{background:#fff7e6;border:1px solid #f0dcaa;color:#6b4a00;border-radius:12px;padding:14px 18px;font-size:15.5px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}summary{cursor:pointer;font-weight:650}details p{margin:10px 0 0;color:var(--mut)}
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mut);font-size:14.5px;text-align:center}
+.os{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}.os span{font-size:13px;background:#f1efe8;border-radius:6px;padding:2px 9px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><b>🗺️ rentmap</b>
+    <div class="links"><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#verify">Verify it</a><a href="#faq">FAQ</a>
+    <a href="https://github.com/boychukmk/rentmap">GitHub</a></div></nav>
+
+  <header class="hero">
+    <span class="pill">Free · Open source · MIT</span>
+    <h1>Your Facebook rental groups,<br>on a map. <span style="color:var(--acc)">Privately.</span></h1>
+    <p class="lead">Add the groups you follow, press <b>“last 24 hours”</b>, and rentmap collects the listings, reads the price and address, and pins them on a map. It all runs on <b>your own computer</b> — no accounts, no cloud, no tracking.</p>
+    <div class="cta">
+      <a class="btn p" href="https://github.com/boychukmk/rentmap/archive/refs/heads/main.zip">⬇ Download (ZIP)</a>
+      <a class="btn" href="https://github.com/boychukmk/rentmap">View the source on GitHub</a>
+    </div>
+    <div class="os" style="justify-content:center"><span>macOS</span><span>Windows</span><span>Linux</span><span>needs Python 3.9+</span></div>
+    <p class="sub">The download is plain source code — there are no compiled binaries to trust.</p>
+    <div class="shot"><img src="assets/map.jpg" alt="rentmap showing rental listings as price pins on a map" width="1360" height="820"></div>
+    <p class="cap">Screenshot with made-up demo data. Pin colour = price band; dashed outline = approximate location.</p>
+  </header>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="sec-lead">Four steps, about five minutes the first time. Nothing to configure beyond your groups.</p>
+    <div class="steps">
+      <div class="step"><h3>Start the app</h3><p>Double-click <code>start.bat</code> (Windows) or run <code>./start.sh</code> (macOS/Linux). It sets itself up and opens in your browser.</p></div>
+      <div class="step"><h3>Add your groups</h3><p>Paste the links of the Facebook groups you already belong to, and your city.</p></div>
+      <div class="step"><h3>Log in once</h3><p>A real browser window opens. <b>You</b> type your login there — the app never sees your password.</p></div>
+      <div class="step"><h3>Press a button</h3><p>24 hours, 3, 5 or 7 days, or any number of hours. Listings appear on the map as they are found.</p></div>
+    </div>
+    <div class="two" style="margin-top:38px">
+      <div>
+        <h3 style="font-size:22px;margin:0 0 8px">What happens when you press the button</h3>
+        <ul class="checks">
+          <li>Your browser opens each group and scrolls like you would</li>
+          <li>Posts newer than your chosen period are collected</li>
+          <li>Price, utilities, area, rooms, date and address are read from the text in 33 languages and the local currency of about 70 countries</li>
+          <li>Addresses are turned into map positions</li>
+          <li>You mark favourites, contacted and rejected — and add comments</li>
+        </ul>
+      </div>
+      <div class="shot" style="margin:0"><img loading="lazy" src="assets/settings.jpg" alt="Settings window with groups, city and Facebook login" width="1360" height="820"></div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <h2>Where your data goes</h2>
+    <p class="sec-lead">Short answer: nowhere. Here is the complete list, including the two small exceptions.</p>
+    <table>
+      <tr><th>What</th><th>Where it goes</th></tr>
+      <tr><td>Your Facebook password</td><td><span class="yes">Never stored, never seen by the app.</span> You type it into a real browser window.</td></tr>
+      <tr><td>Login session, listings, notes</td><td><span class="yes">Only a folder on your computer</span> (<code>~/.rentmap</code>). Delete the folder and it’s all gone.</td></tr>
+      <tr><td>Address text + city</td><td>OpenStreetMap’s free geocoder (to find the map position). Results are cached. Nothing else is sent.</td></tr>
+      <tr><td>Map pictures</td><td>OpenStreetMap tile servers — what every web map does when you view an area.</td></tr>
+      <tr><td>Post text</td><td><span class="yes">Stays local</span> — unless <i>you</i> switch on the optional cloud AI parser (off by default).</td></tr>
+      <tr><td>Analytics / telemetry / ads</td><td><span class="no">None.</span> No tracking code, no accounts, no update pings.</td></tr>
+    </table>
+  </section>
+
+  <section id="verify">
+    <h2>Don’t take our word for it — check</h2>
+    <p class="sec-lead">A claim like “nothing dangerous” is only worth something if you can test it. The whole project is a few readable files, and it ships a script that audits itself.</p>
+    <div class="two" style="align-items:start">
+      <div class="card">
+        <h3 style="margin:0 0 8px">1 · Run the built-in audit</h3>
+        <p style="margin:0 0 4px;color:var(--mut);font-size:15.5px">It lists <b>every</b> server the code can contact and fails if anything unexpected appears, or if the code uses <code>eval</code>, <code>exec</code>, <code>pickle</code>, shell commands or raw sockets.</p>
+<pre><span class="c"># inside the downloaded folder</span>
+python scripts/audit.py</pre>
+        <p style="margin:0;color:var(--mut);font-size:14.5px">The same check runs automatically on every change (CI), so new code can’t sneak in unnoticed.</p>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px">2 · Watch the network yourself</h3>
+        <p style="margin:0 0 4px;color:var(--mut);font-size:15.5px">While the app runs, list its live connections with a standard OS tool:</p>
+<pre><span class="c"># macOS / Linux</span>
+lsof -i -P -n | grep -i python
+<span class="c"># Windows (PowerShell)</span>
+Get-NetTCPConnection | Where State -eq Established</pre>
+        <p style="margin:0;color:var(--mut);font-size:14.5px">You should only see your own machine, OpenStreetMap, and Facebook (through your browser).</p>
+      </div>
+    </div>
+    <p style="margin:26px 0 6px"><b>What the audit prints</b> (real output from the current version):</p>
+<pre>== Outbound hosts referenced in the code ==
+  ok 127.0.0.1                        the local server
+  ok api.anthropic.com                ONLY if you enable the optional LLM parser with Anthropic
+  ok api.openai.com                   ONLY if you enable the optional LLM parser with OpenAI
+  ok nominatim.openstreetmap.org      geocoding: address text + city (cached)
+  ok tile.openstreetmap.org           map tiles (what any web map does)
+  ok www.facebook.com                 the site you scrape, in YOUR browser session
+  ok www.google.com                   a plain link in the popup (opens only when you click it)
+<span class="g">RESULT: OK — nothing unexpected</span></pre>
+    <div class="two" style="margin-top:26px;align-items:start">
+      <div class="card">
+        <h3 style="margin:0 0 8px">3 · Read the three files that matter</h3>
+        <ul class="checks">
+          <li><code>rentmap/scraper/browser.py</code> — login &amp; browser. Only ever opens facebook.com in <i>your</i> session.</li>
+          <li><code>rentmap/geocode.py</code> — the only code that sends data out (address text, to OpenStreetMap).</li>
+          <li><code>rentmap/server.py</code> — listens on <code>127.0.0.1</code> only, rejects other websites’ requests.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px">4 · Small, boring, tested</h3>
+        <ul class="checks">
+          <li>4 dependencies: FastAPI, Uvicorn, Playwright, httpx</li>
+          <li>One bundled library (Leaflet), with its checksum published</li>
+          <li>Automated tests, including real-browser tests</li>
+          <li>MIT licence — fork it, change it, audit it</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="honest">
+    <h2>Honest limits</h2>
+    <div class="note" style="margin-bottom:18px"><b>Facebook’s rules.</b> Facebook’s terms forbid automated data collection. rentmap behaves like normal browsing (pauses, small volumes, a visible window, only your own login), but there is still a risk your account gets temporarily restricted. Use it sparingly, on your own account, at your own risk.</div>
+    <div class="two" style="align-items:start">
+      <div class="card"><h3 style="margin:0 0 8px">It does</h3><ul class="checks"><li>Keep all your listings and notes on your own computer — no account needed</li><li>Keep your notes when you re-scan</li><li>Let you export everything as JSON</li></ul></div>
+      <div class="card"><h3 style="margin:0 0 8px">It doesn’t</h3><ul class="checks x"><li>Post, comment, like or message anyone</li><li>Send your data to any server of ours (we have none)</li><li>Bypass logins, scrape private groups you aren’t in, or collect other people’s profiles</li></ul></div>
+    </div>
+    <p style="color:var(--mut);margin-top:18px">Early version: Facebook changes its page layout from time to time, so a scan can occasionally come back empty until the selectors are updated (one small file). Reading prices and addresses from free text is good but not perfect — you can always click through to the original post.</p>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <details><summary>Do I need to be technical?</summary><p>No. Install Python once, then double-click the start file. The README walks through every step with screenshots of what you should see.</p></details>
+    <details><summary>Can the app read my Facebook password?</summary><p>No. The login happens inside a normal browser window, on facebook.com itself. The app only keeps the resulting browser session in a local folder, like Chrome does. “Log out &amp; delete session” erases it.</p></details>
+    <details><summary>Does it work outside Bratislava or Slovakia?</summary><p>Yes — set your city and country code; the words, currency and number formats of that country are picked automatically. Street + number lookups work anywhere; adding your city’s district names to one file improves results for vaguer posts.</p></details>
+    <details><summary>Is the AI parser required?</summary><p>No. The default parser is rule-based and works offline. An optional LLM mode (local Ollama, or a cloud key you provide) can read messy posts better — cloud options send the post text to that provider, and the app tells you so.</p></details>
+    <details><summary>Why Python and not a ready-made .exe?</summary><p>So you can read exactly what runs. An opaque binary is harder to trust than a few hundred lines of source you can audit.</p></details>
+    <details><summary>How do I remove everything?</summary><p>Delete the project folder and the <code>~/.rentmap</code> folder. Nothing is installed system-wide.</p></details>
+  </section>
+
+  <section style="text-align:center">
+    <h2>Try it</h2>
+    <p class="sec-lead" style="margin:0 auto 24px">Free, open source, and yours to inspect.</p>
+    <div class="cta">
+      <a class="btn p" href="https://github.com/boychukmk/rentmap/archive/refs/heads/main.zip">⬇ Download (ZIP)</a>
+      <a class="btn" href="https://github.com/boychukmk/rentmap">Source &amp; README</a>
+    </div>
+  </section>
+</div>
+<footer><div class="wrap">rentmap · MIT licence · not affiliated with or endorsed by Meta/Facebook · this page loads nothing from third parties</div></footer>
+</body>
+</html>

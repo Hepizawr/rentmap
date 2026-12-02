@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rental map</title>
+<link rel="stylesheet" href="/static/vendor/leaflet.min.css">
+<script src="/static/vendor/leaflet.min.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<aside>
+  <header>
+    <div class="titlebar">
+      <h1 id="title">Rental map</h1>
+      <button id="openSettings" class="ghost" title="Settings">⚙ Settings</button>
+    </div>
+
+    <div class="scrape">
+      <div class="fbstate"><span id="fbDot" class="dot"></span><span id="fbText">Facebook: …</span>
+        <button id="loginBtn" class="link">Log in</button></div>
+      <div class="periods">
+        <button data-h="24">24 h</button><button data-h="72">3 days</button>
+        <button data-h="120">5 days</button><button data-h="168">7 days</button>
+        <input id="customH" type="number" min="1" max="1440" placeholder="hrs" title="Custom period, in hours">
+        <button id="customGo" title="Scrape the given number of hours">▶</button>
+      </div>
+      <div id="jobbox" hidden>
+        <div class="jobhead"><b id="jobTitle">Job</b><button id="stopBtn" class="link">Stop</button></div>
+        <pre id="joblog"></pre>
+      </div>
+    </div>
+
+    <div class="filters">
+      <label>Max total incl. utilities: <b id="maxv"></b>
+        <input id="max" type="range" min="400" max="2500" step="10" value="1200"></label>
+      <label>Status
+        <select id="status">
+          <option value="active">All except rejected</option>
+          <option value="all">All</option>
+          <option value="new">New</option>
+          <option value="favorite">Favorites ★</option>
+          <option value="contacted">Contacted</option>
+          <option value="rejected">Rejected</option>
+        </select></label>
+      <label class="row"><input id="unk" type="checkbox" checked> Show listings with unknown price</label>
+      <label class="row" style="grid-column:1/-1"><input id="q" type="search" placeholder="Search: street, district, type…" style="flex:1"></label>
+    </div>
+    <div class="count" id="count"></div>
+  </header>
+  <div id="list"></div>
+</aside>
+<div id="map"></div>
+
+<div id="modal" class="modal" hidden>
+  <div class="card">
+    <div class="titlebar"><h2>Settings</h2><button id="closeSettings" class="ghost">✕</button></div>
+
+    <section>
+      <h3>Facebook groups</h3>
+      <p class="hint">Paste a group link (for example <code>https://www.facebook.com/groups/123456789</code>). You must be a member of the group.</p>
+      <div class="addrow"><input id="gUrl" placeholder="Group link"><input id="gName" placeholder="Name (optional)"><button id="gAdd">Add</button></div>
+      <div id="gErr" class="err"></div>
+      <ul id="groupList" class="glist"></ul>
+    </section>
+
+    <section>
+      <h3>City</h3>
+      <div class="grid2">
+        <label>City <input id="s_city" placeholder="Bratislava"></label>
+        <label>Country code (ISO) <input id="s_country_code" placeholder="sk" maxlength="2"></label>
+      </div>
+      <label>Post languages <input id="s_languages" placeholder="auto"></label>
+      <p class="hint" id="detectedHint"></p>
+      <p class="hint">Used to find addresses on the map (OpenStreetMap Nominatim; only the address text leaves your computer).</p>
+    </section>
+
+    <section>
+      <h3>Facebook login</h3>
+      <p class="hint">You log in inside a browser window on this computer. The app <b>never sees or stores your password</b>; the session stays in a local profile. No data is sent anywhere.</p>
+      <div class="btnrow"><button id="loginBtn2">Log in to Facebook</button><button id="logoutBtn" class="danger">Log out &amp; delete session</button></div>
+      <details><summary>Advanced: browser</summary>
+        <label class="row"><input id="s_headless" type="checkbox"> Run in the background (no visible window; Facebook asks for verification more often)</label>
+        <label>Browser <select id="s_browser_channel"><option value="">Chromium (downloaded automatically)</option><option value="chrome">Installed Google Chrome</option><option value="msedge">Microsoft Edge</option></select></label>
+        <label>Connect to my own Chrome (CDP URL) <input id="s_cdp_url" placeholder="http://127.0.0.1:9222"></label>
+        <p class="hint">Start Chrome with <code>--remote-debugging-port=9222</code> (or run <code>rentmap chrome</code>) and log in to Facebook — the app will then work inside your own browser using your own login.</p>
+      </details>
+    </section>
+
+    <section>
+      <h3>Listing parsing</h3>
+      <label>Parser
+        <select id="s_parser"><option value="rules">Rules (no internet, no keys)</option><option value="llm">LLM (more accurate, optional)</option></select></label>
+      <div id="llmBox" hidden>
+        <div class="grid2">
+          <label>Provider <select id="s_llm_provider"><option value="ollama">Ollama (local)</option><option value="anthropic">Anthropic</option><option value="openai">OpenAI-compatible</option></select></label>
+          <label>Model <input id="s_llm_model" placeholder="default"></label>
+          <label>Base URL <input id="s_llm_base_url" placeholder="optional"></label>
+          <label>API key <input id="s_llm_api_key" type="password" placeholder="" autocomplete="off"></label>
+        </div>
+        <p class="hint warn">⚠ With Anthropic/OpenAI the post text is sent to the provider. With Ollama everything stays on your computer. The key is stored locally in the database.</p>
+      </div>
+    </section>
+
+    <section>
+      <h3>Politeness</h3>
+      <div class="grid2">
+        <label>Max posts per group <input id="s_max_posts_per_group" type="number" min="10" max="1000"></label>
+      </div>
+      <p class="hint">Facebook's terms forbid automated data collection. The scraper mimics normal browsing (pauses, small volumes), but there is still a risk of your account being restricted — use it sparingly and at your own risk.</p>
+    </section>
+
+    <div class="btnrow end"><a href="/api/export.json" class="btnlink">⬇ Export JSON</a><button id="saveSettings" class="primary">Save</button></div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
