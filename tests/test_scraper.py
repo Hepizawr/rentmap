@@ -51,3 +51,10 @@ def test_login_page_is_detected(page, tmp_path):
     f.write_text('<html><body><form><input name="pass" type="password"></form></body></html>')
     with pytest.raises(LoginRequired):
         scrape_group(page, f.as_uri(), datetime.now(), sleep=lambda a, b: None)
+
+
+def test_photos_are_extracted_without_avatars_emoji_comment_pics_or_duplicates(page):
+    by = {p.post_id: p for p in run(page, 48)}
+    assert [u.split("?")[0].rsplit("/", 1)[1] for u in by["1000"].photos] == ["a1.jpg", "a2.jpg"]
+    assert by["1000"].photos_more == 3
+    assert by["1001"].photos == [] and by["1001"].photos_more == 0

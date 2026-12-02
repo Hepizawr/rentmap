@@ -25,8 +25,9 @@ function add(n) {
     a.innerHTML = `<div><a href="https://www.facebook.com/groups/555111/posts/${id}/?__cft__=x">${t}</a></div>
       <div data-ad-comet-preview="message"><div class="msg">${body.replace(/\n/g, '<br>')}</div>
         ${collapsed ? '<div role="button" tabindex="0" class="more">See more</div>' : ''}</div>
+      ${id === 1000 ? '<div><img src="https://scontent.xx.fbcdn.net/v/a1.jpg?x=1" width="300" height="200"><img src="https://scontent.xx.fbcdn.net/v/a2.jpg?x=2" width="300" height="200"><img src="https://scontent.xx.fbcdn.net/v/a1.jpg?x=3" width="300" height="200"><img src="https://static.xx.fbcdn.net/emoji.png" width="16" height="16"><img src="https://scontent.xx.fbcdn.net/v/avatar.jpg" width="40" height="40" style="border-radius:50%"><div><span>+3</span></div></div>' : ''}
       <div>Like</div><div>Comment</div>
-      <div role="article"><a href="https://www.facebook.com/groups/555111/posts/${id}/?comment_id=9">1m</a> comment: ahoj 100 €</div>`;
+      <div role="article"><a href="https://www.facebook.com/groups/555111/posts/${id}/?comment_id=9">1m</a> comment: ahoj 100 € <img src="https://scontent.xx.fbcdn.net/v/comment.jpg" width="200" height="150"></div>`;
     if (collapsed) a.querySelector('.more').onclick = e => { a.querySelector('.msg').innerHTML = text.replace(/\n/g, '<br>'); e.target.remove(); };
     feed.appendChild(a);
   }

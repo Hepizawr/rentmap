@@ -2,7 +2,7 @@
 only this file needs fixing (there is a test on an HTML fixture: tests/fixtures/group_feed.html)."""
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
@@ -31,7 +31,25 @@ JS_EXTRACT = r"""
       }
     }
     const msg = a.querySelector('[data-ad-comet-preview="message"], [data-ad-preview="message"]');
-    out.push({ href: anchors[0].href, hrefs: anchors.map(x => x.href), labels, text: (msg || a).innerText || '' });
+    // photos of the post itself: big enough, not round avatars, not from the comments
+    const imgs = [], seen = new Set();
+    for (const i of a.querySelectorAll('img')) {
+      const r = i.getBoundingClientRect(), src = i.currentSrc || i.src || '';
+      if (!/^https?:/.test(src) || r.width < 120 || r.height < 90) continue;
+      if (getComputedStyle(i).borderRadius.includes('50%')) continue;
+      if (i.closest('[role="article"]') !== a) continue;
+      const key = src.split('?')[0];
+      if (seen.has(key)) continue;
+      seen.add(key); imgs.push(src);
+    }
+    // the "+N" tile that hides the rest of a big album
+    let more = 0;
+    for (const el of a.querySelectorAll('div,span')) {
+      if (el.children.length) continue;
+      const m = (el.textContent || '').trim().match(/^\+\s?(\d{1,3})$/);
+      if (m) { more = +m[1]; break; }
+    }
+    out.push({ href: anchors[0].href, hrefs: anchors.map(x => x.href), labels, text: (msg || a).innerText || '', imgs, more });
   }
   return out;
 }
@@ -61,6 +79,9 @@ _UI_JUNK = re.compile(r"^(like|comment|share|reply|write a comment|send|všečka
                       r"\d+\s*(?:comments?|shares?|komentárov?|коментар\w*|kommentare?|commentaires?|comentarios?|commenti|reacties|komentarzy?))$", re.I)
 
 
+MAX_PHOTOS = 12
+
+
 @dataclass
 class RawPost:
     post_id: str
@@ -69,6 +90,8 @@ class RawPost:
     text: str
     posted_at: Optional[datetime]
     time_label: str = ""
+    photos: list = field(default_factory=list)       # image URLs seen in the feed
+    photos_more: int = 0                             # photos hidden behind the "+N" tile
 
     @property
     def text_hash(self) -> str:
@@ -100,7 +123,9 @@ def to_raw(item: dict, default_group: str = "", now: datetime = None) -> Optiona
             posted, label = dt, lab
             break
     text = clean_text(item.get("text", ""))
-    return RawPost(pid, gid, f"https://www.facebook.com/groups/{gid}/posts/{pid}/", text, posted, label)
+    photos = [u for u in item.get("imgs", []) if isinstance(u, str) and u.startswith("https://")][:MAX_PHOTOS]
+    return RawPost(pid, gid, f"https://www.facebook.com/groups/{gid}/posts/{pid}/", text, posted, label,
+                   photos, int(item.get("more") or 0))
 
 
 def extract_posts(page, default_group: str = "", now: datetime = None) -> list:

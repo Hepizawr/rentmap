@@ -1,9 +1,11 @@
 """Full cycle: groups → scraping → parsing → geocoding → database."""
+import json
 from datetime import datetime, timedelta
 
 from . import db, groups as groups_mod
 from .geocode import Geocoder
 from .jobs import Job
+from . import photos as photos_mod
 from .parsers import parse
 from .scraper import browser
 from .scraper.extract import RawPost
@@ -25,7 +27,7 @@ def make_geocoder(settings: dict, log=print) -> Geocoder:
     return g
 
 
-def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print) -> dict:
+def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print, fetch=None) -> dict:
     """Parses, geocodes and stores. → {'offers','skipped','unchanged','added','updated'}"""
     st = dict(offers=0, skipped=0, unchanged=0, added=0, updated=0)
     rows = []
@@ -46,7 +48,9 @@ def process_posts(raw: list, settings: dict, geocoder: Geocoder, log=print) -> d
         if parsed.get("address") or parsed.get("district"):
             if (loc := geocoder.locate(parsed.get("address"), parsed.get("district"))):
                 lat, lng, approx = loc[0], loc[1], int(loc[2])
+        names = photos_mod.save(rp.post_id, rp.photos, fetch) if (fetch and rp.photos) else None
         rows.append({
+            "photos": json.dumps(names) if names else None, "photos_more": rp.photos_more or None,
             "post_id": rp.post_id, "group_id": rp.group_id, "url": rp.url,
             "address": parsed.get("address") or parsed.get("district") or NO_ADDRESS,
             "type": parsed.get("type"), "total": parsed.get("total"), "currency": parsed.get("currency"),
@@ -104,7 +108,7 @@ def run_scrape(job: Job, hours: float):
                 except ScrapeError as e:
                     job.log(f"  ⚠ {e}", "warn")
                     continue
-                st = process_posts(raw, settings, geocoder, job.log)
+                st = process_posts(raw, settings, geocoder, job.log, fetch=_photo_fetcher(ctx))
                 try:
                     title = page.title().split("|")[0].strip()
                 except Exception:
@@ -125,6 +129,23 @@ def run_scrape(job: Job, hours: float):
         db.finish_run(run_id, "stopped" if job.should_stop and status == "done" else status,
                       tot["found"], tot["added"], tot["updated"], err)
     job.log(f"Done: {tot['added']} new, {tot['updated']} updated.")
+
+
+def _photo_fetcher(ctx):
+    """Downloads an image through the logged-in browser session (a polite pause between files)."""
+    def fetch(url):
+        try:
+            r = ctx.request.get(url, timeout=20000)
+            ctype = r.headers.get("content-type", "")
+            if not r.ok or not ctype.startswith("image/"):
+                return None
+            body = r.body()
+        except Exception:
+            return None
+        import time
+        time.sleep(0.3)
+        return body, ctype
+    return fetch
 
 
 def _chrono(url: str) -> str:

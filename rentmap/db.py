@@ -50,6 +50,8 @@ EXTRA_LISTING_COLUMNS = {
     "raw_text": "TEXT",
     "posted_at": "TEXT",
     "source": "TEXT DEFAULT 'import'",
+    "photos": "TEXT",                  # JSON list of file names in ~/.rentmap/photos/<post_id>/
+    "photos_more": "INTEGER DEFAULT 0", # photos that Facebook hid behind a "+N" tile
 }
 
 STATUSES = {"new", "favorite", "contacted", "rejected"}
@@ -117,7 +119,7 @@ def from_legacy(it: dict) -> dict:
 
 
 _COLS = ["group_id", "url", "address", "type", "total", "currency", "price_text", "available_from",
-         "note", "lat", "lng", "approx", "raw_text", "posted_at", "source"]
+         "note", "lat", "lng", "approx", "raw_text", "posted_at", "source", "photos", "photos_more"]
 
 
 def upsert_listings(rows: list) -> tuple:
@@ -137,23 +139,31 @@ def upsert_listings(rows: list) -> tuple:
                        note=:note, lat=COALESCE(:lat, lat), lng=COALESCE(:lng, lng),
                        approx=CASE WHEN :lat IS NULL THEN approx ELSE :approx END,
                        raw_text=COALESCE(:raw_text, raw_text), posted_at=COALESCE(:posted_at, posted_at),
+                       photos=COALESCE(:photos, photos), photos_more=COALESCE(:photos_more, photos_more),
                        updated_at=:ts WHERE post_id=:post_id""", d)
                 updated += 1
             else:
                 c.execute(
                     """INSERT INTO listings (post_id, group_id, url, address, type, total, currency, price_text,
-                       available_from, note, lat, lng, approx, raw_text, posted_at, source, first_seen, updated_at)
+                       available_from, note, lat, lng, approx, raw_text, posted_at, source, photos, photos_more, first_seen, updated_at)
                        VALUES (:post_id, :group_id, :url, :address, :type, :total, COALESCE(:currency, 'EUR'), :price_text,
-                       :available_from, :note, :lat, :lng, :approx, :raw_text, :posted_at, :source, :ts, :ts)""", d)
+                       :available_from, :note, :lat, :lng, :approx, :raw_text, :posted_at, :source, :photos, COALESCE(:photos_more, 0), :ts, :ts)""", d)
                 added += 1
     return added, updated
 
 
 def list_listings() -> list:
     with connect() as c:
-        return [dict(r) for r in c.execute(
+        rows = [dict(r) for r in c.execute(
             "SELECT post_id,group_id,url,address,type,total,currency,price_text,available_from,note,lat,lng,"
-            "approx,status,comment,first_seen,updated_at,posted_at,source FROM listings ORDER BY first_seen DESC")]
+            "approx,status,comment,first_seen,updated_at,posted_at,source,photos,photos_more FROM listings ORDER BY first_seen DESC")]
+    for r in rows:
+        try:
+            r["photos"] = json.loads(r["photos"]) if r["photos"] else []
+        except ValueError:
+            r["photos"] = []
+        r["photos_more"] = r["photos_more"] or 0
+    return rows
 
 
 def patch_listing(post_id: str, status=None, comment=None) -> bool:

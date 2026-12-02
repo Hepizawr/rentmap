@@ -74,12 +74,28 @@ function visible(r) {
   return true;
 }
 
+const photoUrl = (r, n) => `/photos/${encodeURIComponent(r.post_id)}/${encodeURIComponent(n)}`;
+function galleryHtml(r) {
+  if (!r.photos || !r.photos.length) return r.photos_more ? `<p class="sub"><a href="${esc(r.url)}" target="_blank" rel="noopener">${r.photos_more} photos on Facebook ↗</a></p>` : '';
+  return `<div class="gal">${r.photos.map((n, i) => `<img src="${photoUrl(r, n)}" data-i="${i}" loading="lazy" alt="Photo ${i + 1}">`).join('')}` +
+    (r.photos_more ? `<a class="more" href="${esc(r.url)}" target="_blank" rel="noopener">+${r.photos_more} more on Facebook ↗</a>` : '') + '</div>';
+}
+// full-screen viewer
+let lb = { list: [], i: 0 };
+function lbShow() { $('lbImg').src = lb.list[lb.i]; $('lbCount').textContent = `${lb.i + 1} / ${lb.list.length}`;
+  $('lbPrev').hidden = $('lbNext').hidden = lb.list.length < 2; }
+function openViewer(r, i) { lb = { list: r.photos.map(n => photoUrl(r, n)), i }; lbShow(); $('lb').hidden = false; }
+const lbStep = d => { lb.i = (lb.i + d + lb.list.length) % lb.list.length; lbShow(); };
+$('lbPrev').onclick = () => lbStep(-1); $('lbNext').onclick = () => lbStep(1); $('lbClose').onclick = () => $('lb').hidden = true;
+$('lb').addEventListener('mousedown', e => { if (e.target === $('lb')) $('lb').hidden = true; });
+document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.key === 'ArrowLeft') lbStep(-1); if (e.key === 'ArrowRight') lbStep(1); if (e.key === 'Escape') $('lb').hidden = true; });
+
 function popupHtml(r) {
   const city = settings.city || '';
   const gmaps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address + ', ' + city);
   const btn = s => `<button data-s="${s}" class="${r.status===s?'on':''}">${STATUS_LABEL[s]}</button>`;
   return `<div class="pop" data-id="${esc(r.post_id)}">
-    <h3>${esc(r.address)}</h3>
+    ${galleryHtml(r)}<h3>${esc(r.address)}</h3>
     <p class="big" style="color:${color(r)}">${esc(r.price_text || priceLabel(r))}</p>
     <p class="sub">${esc(r.type || '')}${r.type ? ' · ' : ''}available ${esc(r.available_from || 'not specified')}</p>
     ${r.note ? `<p class="sub">${esc(r.note)}</p>` : ''}
@@ -100,6 +116,8 @@ map.on('popupopen', e => {
   const el = e.popup.getElement().querySelector('.pop'); if (!el) return;
   const id = el.dataset.id;
   el.querySelectorAll('.st button').forEach(b => b.onclick = () => { save(id, { status: b.dataset.s }); map.closePopup(); });
+  const row = rows.find(x => x.post_id === id);
+  el.querySelectorAll('.gal img').forEach(im => im.onclick = () => openViewer(row, +im.dataset.i));
   el.querySelector('textarea').onchange = ev => save(id, { comment: ev.target.value });
 });
 
@@ -129,8 +147,9 @@ function render(fit) {
       (r.status === 'favorite' ? '<span class="badge fav">★</span>' : '') +
       (r.status === 'contacted' ? '<span class="badge con">contacted</span>' : '') +
       (r.lat == null ? '<span class="badge noloc" title="The location could not be determined">no pin</span>' : '');
-    d.innerHTML = `<div class="top"><span>${esc(r.address)}${badges}</span><span class="price" style="color:${color(r)}">${priceLabel(r)}</span></div>
-      <div class="meta">${esc(r.type || '')} · available: ${esc(r.available_from || '?')}</div>`;
+    d.innerHTML = (r.photos && r.photos.length ? `<img class="th" src="${photoUrl(r, r.photos[0])}" loading="lazy" alt="">` : '') +
+      `<div class="body"><div class="top"><span>${esc(r.address)}${badges}</span><span class="price" style="color:${color(r)}">${priceLabel(r)}</span></div>
+      <div class="meta">${esc(r.type || '')} · available: ${esc(r.available_from || '?')}${r.photos && r.photos.length > 1 ? ' · ' + r.photos.length + ' photos' : ''}</div></div>`;
     d.onclick = () => r.lat != null ? select(r.post_id, true) : window.open(r.url, '_blank', 'noopener');
     list.appendChild(d);
   }
@@ -248,7 +267,7 @@ $('title').onclick = openCity;
 $('title').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openCity(); });
 $('closeCity').onclick = () => $('cityModal').hidden = true;
 $('cityModal').addEventListener('mousedown', e => { if (e.target === $('cityModal')) $('cityModal').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('cityModal').hidden = true; $('modal').hidden = true; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('lb').hidden) { $('cityModal').hidden = true; $('modal').hidden = true; } });
 
 // ── Facebook / jobs ────────────────────────────────────────────────────────
 async function startLogin() {

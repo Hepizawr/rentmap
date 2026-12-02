@@ -55,6 +55,7 @@ Press **24 h**, **3 days**, **5 days** or **7 days** — or type a number of hou
 > 💡 Start with **one group** and **24 h** the first time, to see how it behaves.
 
 ### 4. Work with the results
+- **Photos:** while scraping, the photos of each listing are copied to `~/.rentmap/photos/` (Facebook’s links expire). They appear as a thumbnail in the list and a strip in the pin’s popup; click one to view it full-screen. If Facebook hides part of an album behind a “+N” tile, the popup shows a link to the rest on Facebook.
 - **Map styles:** the layers button (top right of the map) switches between Light, Dark, Standard, Satellite and Terrain. Light/Dark follow your system theme until you choose one; the choice is remembered.
 - **Pins** are coloured by price (green → cheap, red → expensive). A **dashed outline** means “approximate location”.
 - Click a pin or a list item for details, a link to the Facebook post, and a link to Google Maps.

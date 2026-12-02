@@ -7,7 +7,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, config, db, geocode, groups as groups_mod, pipeline
+from . import __version__, config, db, geocode, groups as groups_mod, photos as photos_mod, pipeline
 from .jobs import Busy, manager
 
 WEB = Path(__file__).parent / "web"
@@ -202,6 +202,13 @@ def create_app(port: int = 8000) -> FastAPI:
     @app.get("/")
     def index():
         return FileResponse(WEB / "index.html")
+
+    @app.get("/photos/{post_id}/{name}")
+    def photo(post_id: str, name: str):
+        p = photos_mod.path_for(post_id, name)
+        if not p:
+            raise HTTPException(404, "no such photo")
+        return FileResponse(p, headers={"Cache-Control": "private, max-age=86400"})
 
     app.mount("/static", StaticFiles(directory=WEB), name="static")
     return app
