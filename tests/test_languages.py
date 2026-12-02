@@ -20,7 +20,7 @@ OFFERS = [
     ("NL", "Te huur: 2-kamer appartement, 60 m², Kerkstraat 14. Huur € 1.350 inclusief servicekosten. Direct beschikbaar.", 1350, "EUR"),
     ("PL", "Do wynajęcia 2-pokojowe mieszkanie 45 m², ul. Marszałkowska 10. Czynsz 2500 zł + opłaty 400 zł. Od zaraz. Bez prowizji.", 2900, "PLN"),
     ("CZ", "Pronájem bytu 2+kk, 50 m², ulice Vinohradská 22. Nájem 18 000 Kč + 3 000 Kč energie. Volný ihned. Bez provize.", 21000, "CZK"),
-    ("SK", "Na prenájom 2-izbový byt, Staré Mesto, Tallerova 5. 850 € + energie 150 €. Voľný od 1.12.2026.", 1000, "EUR"),
+    ("SK", "Na prenájom 2-izbový byt, Centrum, Lipová 5. 850 € + energie 150 €. Voľný od 1.12.2026.", 1000, "EUR"),
     ("HU", "Kiadó 2 szobás lakás, Váci utca 15. Bérleti díj 250 000 Ft rezsivel együtt. Azonnal költözhető.", 250000, "HUF"),
     ("RO", "De închiriat apartament 2 camere, strada Victoriei 10. Chirie 450 € utilități incluse. Disponibil imediat.", 450, "EUR"),
     ("BG", "Давам под наем двустаен апартамент, ул. Витоша 15. Наем 600 € с включени режийни. Свободен веднага.", 600, "EUR"),

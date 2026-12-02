@@ -36,16 +36,16 @@ def fake_facebook(monkeypatch):
 
 
 def test_full_scrape_job(fake_facebook, home):
-    db.save_settings({"city": "Bratislava", "country_code": "sk"})
+    db.save_settings({"city": "Springfield", "country_code": "sk"})
     g = groups.add_group("https://www.facebook.com/groups/555111")
     job = Job("scrape")
     pipeline.run_scrape(job, hours=48)
     rows = {r["post_id"]: r for r in db.list_listings()}
     assert set(rows) == {"1000", "1002"}                      # 1001 is a "hľadám" request, 1003 is a sale
-    assert rows["1000"]["total"] == 1000 and rows["1000"]["address"] == "Tallerova 5, Staré Mesto"
+    assert rows["1000"]["total"] == 1000 and rows["1000"]["address"] == "Lipová 5, Centrum"
     assert rows["1002"]["total"] == 630 and rows["1002"]["lat"] == 48.14
     assert groups.list_groups()[0]["last_scraped"]
-    assert groups.list_groups()[0]["name"] == "Prenájom Bratislava"
+    assert groups.list_groups()[0]["name"] == "Prenájom Springfield"
     with db.connect() as c:
         run = dict(c.execute("SELECT * FROM scrape_runs").fetchone())
     assert run["status"] == "done" and run["added"] == 2

@@ -33,7 +33,7 @@ def test_collects_period_and_skips_comments(page):
     assert ids == {"1000", "1001", "1002", "1003"}          # only posts from the last 48 h; comments ("1m") are excluded
     by = {p.post_id: p for p in posts}
     assert by["1000"].url == "https://www.facebook.com/groups/555111/posts/1000/"
-    assert "Tallerova 5" in by["1000"].text and "Like" not in by["1000"].text and "ahoj" not in by["1000"].text
+    assert "Lipová 5" in by["1000"].text and "Like" not in by["1000"].text and "ahoj" not in by["1000"].text
 
 
 def test_see_more_is_expanded(page):

@@ -143,7 +143,7 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 **Can it read my Facebook password?** No. Login happens on facebook.com in a normal browser window. The app only keeps the resulting session in a local folder, like Chrome does. **Settings → Log out & delete session** erases it.
 
-**Does it work outside Bratislava?** Yes: set your city and country code. Street + number lookups work anywhere. Adding district names for your city in `rentmap/parsers/cities.py` improves results for vaguer posts.
+**Does it work in my country?** Yes: pick your city and country code. Street + number lookups work anywhere. Adding district names for your city in `rentmap/parsers/cities.py` improves results for vaguer posts.
 
 **Which languages do posts need to be in?** 33 languages are built in and chosen from your country (see *Any country, any language* above).
 
@@ -177,7 +177,7 @@ tests/
 <details><summary>Legacy import format</summary>
 
 ```json
-{"addr":"Tallerova, Staré Mesto","type":"2-izb., 58 m²","total":1000,
+{"addr":"Lipová, Centrum","type":"2-izb., 58 m²","total":1000,
  "price":"1000 € vrát. energií","from":"1.12.2026","note":"Bez RK",
  "g":"<group id>","p":"<post id>","ll":[48.14196,17.11391],"approx":false}
 ```
