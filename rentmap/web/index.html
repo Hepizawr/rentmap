@@ -82,7 +82,7 @@
       <div class="btnrow"><button id="loginBtn2" class="primary">Log in to Facebook</button><button id="logoutBtn" class="danger">Log out &amp; delete session</button></div>
       <details><summary>Advanced: browser</summary>
         <label class="row"><input id="s_headless" type="checkbox"> Run in the background (no visible window; Facebook asks for verification more often)</label>
-        <label>Browser <select id="s_browser_channel"><option value="">Chromium (downloaded automatically)</option><option value="chrome">Installed Google Chrome</option><option value="msedge">Microsoft Edge</option></select></label>
+        <label>Browser <select id="s_browser_channel"><option value="">Automatic (your Chrome or Edge, else Chromium)</option><option value="chrome">Google Chrome</option><option value="msedge">Microsoft Edge</option><option value="chromium">Built-in Chromium (downloaded)</option></select></label>
         <label>Connect to my own Chrome (CDP URL) <input id="s_cdp_url" placeholder="http://127.0.0.1:9222"></label>
         <p class="hint">Start Chrome with <code>--remote-debugging-port=9222</code> (or run <code>rentmap chrome</code>) and log in to Facebook — the app will then work inside your own browser using your own login.</p>
       </details>

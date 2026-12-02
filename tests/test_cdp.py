@@ -38,3 +38,13 @@ def test_cdp_unreachable_gives_helpful_error():
     with pytest.raises(browser.BrowserError, match="remote-debugging-port"):
         with browser.open_context({"cdp_url": "http://127.0.0.1:1"}):
             pass
+
+
+def test_browser_channel_selection(monkeypatch):
+    from rentmap.scraper import browser
+    monkeypatch.setattr(browser, "detect_channel", lambda: "chrome")
+    assert browser.pick_channel({"browser_channel": ""}) == "chrome"          # automatic: use what is installed
+    assert browser.pick_channel({"browser_channel": "chromium"}) is None      # forced built-in Chromium
+    assert browser.pick_channel({"browser_channel": "msedge"}) == "msedge"
+    monkeypatch.setattr(browser, "detect_channel", lambda: None)
+    assert browser.pick_channel({}) is None                                   # nothing installed: download Chromium

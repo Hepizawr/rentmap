@@ -2,11 +2,13 @@
 The session (cookies) lives only in the local profile ~/.rentmap/browser-profile.
 
 Modes:
-  • default — a dedicated Playwright Chromium profile;
-  • browser_channel="chrome" — an installed Chrome (no Chromium download needed);
+  • default ("auto") — your installed Google Chrome or Microsoft Edge if there is one (with a separate profile of
+    its own, so your normal browsing is untouched), otherwise a downloaded Chromium;
+  • browser_channel="chromium" — always the downloaded Chromium; "chrome" / "msedge" — force one;
   • cdp_url="http://127.0.0.1:9222" — attach to an already running Chrome that you are logged in to
     (the same browser and cookies — the way an assistant driving your own Chrome would work).
 """
+import os
 import shutil
 import subprocess
 import sys
@@ -24,6 +26,38 @@ LOGIN_TIMEOUT = 600
 
 class BrowserError(RuntimeError):
     pass
+
+
+def _exists(path: str) -> bool:
+    return bool(path) and os.path.exists(path)
+
+
+def detect_channel() -> "str | None":
+    """'chrome' / 'msedge' when that browser is installed, else None."""
+    home = os.path.expanduser("~")
+    if sys.platform == "darwin":
+        apps = [("chrome", "Google Chrome.app"), ("msedge", "Microsoft Edge.app")]
+        for ch, app in apps:
+            if _exists(f"/Applications/{app}") or _exists(f"{home}/Applications/{app}"):
+                return ch
+    elif sys.platform.startswith("win"):
+        roots = [os.environ.get(k, "") for k in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+        for ch, rel in (("chrome", r"Google\Chrome\Application\chrome.exe"), ("msedge", r"Microsoft\Edge\Application\msedge.exe")):
+            if any(_exists(os.path.join(r, rel)) for r in roots if r):
+                return ch
+    else:
+        for ch, names in (("chrome", ("google-chrome", "google-chrome-stable")), ("msedge", ("microsoft-edge", "microsoft-edge-stable"))):
+            if any(shutil.which(n) for n in names):
+                return ch
+    return None
+
+
+def pick_channel(settings: dict) -> "str | None":
+    """The Playwright channel to launch. None = the downloaded Chromium."""
+    ch = (settings.get("browser_channel") or "").strip().lower()
+    if ch == "chromium":
+        return None
+    return ch or detect_channel()
 
 
 def ensure_chromium(playwright, log=print):
@@ -59,7 +93,7 @@ def open_context(settings: dict, headless=None, log=print):
             finally:
                 browser.close()           # for CDP this only disconnects; the user's Chrome stays open
             return
-        channel = (settings.get("browser_channel") or "").strip() or None
+        channel = pick_channel(settings)
         if not channel:
             ensure_chromium(p, log)
         try:
